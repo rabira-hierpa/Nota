@@ -11,7 +11,7 @@ $nota_items = array(
 	array( 'wifi-slash', 'privacy_net_title', 'privacy_net_text' ),
 	array( 'folder-open', 'privacy_files_title', 'privacy_files_text' ),
 	array( 'lock-key', 'privacy_lock_title', 'privacy_lock_text' ),
-	array( 'code', 'privacy_code_title', 'privacy_code_text' ),
+	array( 'device-mobile', 'privacy_backup_title', 'privacy_backup_text' ),
 );
 ?>
 <section class="privacy" id="privacy" aria-labelledby="privacy-title">
@@ -24,12 +24,6 @@ $nota_items = array(
 					<div>
 						<?php nota_field( $nota_item[1], 'h3', 'block-title' ); ?>
 						<?php nota_field( $nota_item[2], 'p', 'block-text' ); ?>
-						<?php if ( 'code' === $nota_item[0] && '' !== nota_t( 'privacy_code_link' ) ) : ?>
-							<a class="text-link" href="<?php echo esc_url( nota_opt( 'github_url' ) ); ?>" rel="noopener">
-								<?php nota_text( 'privacy_code_link' ); ?>
-								<?php echo nota_icon( 'arrow-up-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A file shipped with the theme. ?>
-							</a>
-						<?php endif; ?>
 					</div>
 				</li>
 			<?php endforeach; ?>

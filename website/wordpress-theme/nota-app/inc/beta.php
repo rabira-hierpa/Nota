@@ -75,6 +75,91 @@ function nota_beta_open() {
 }
 
 /**
+ * The beta sign-up page, if the site has one: the oldest page with the template, or
+ * else a page at one of the addresses above that has no template of its own.
+ *
+ * @return int Page ID, or 0.
+ */
+function nota_beta_page_id() {
+	static $id = null;
+	if ( null !== $id ) {
+		return $id;
+	}
+
+	$ids = get_posts(
+		array(
+			'post_type'      => 'page',
+			'post_status'    => 'publish',
+			'posts_per_page' => 1,
+			'orderby'        => 'ID',
+			'order'          => 'ASC',
+			'fields'         => 'ids',
+			'no_found_rows'  => true,
+			'meta_key'       => '_wp_page_template', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One indexed lookup, on pages only.
+			'meta_value'     => NOTA_BETA_TEMPLATE, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- As above.
+		)
+	);
+	if ( ! $ids ) {
+		foreach ( nota_beta_slugs() as $slug ) {
+			$page = get_page_by_path( $slug );
+			if ( $page && 'publish' === $page->post_status && '' === get_page_template_slug( $page ) && ! nota_is_builder_page( $page->ID ) ) {
+				$ids = array( $page->ID );
+				break;
+			}
+		}
+	}
+
+	$id = $ids ? (int) $ids[0] : 0;
+	return $id;
+}
+
+/**
+ * Where the sign-up buttons go, in this page's language: the form further down
+ * this page, the beta page, or else the band on the home page, which holds the form
+ * itself when there is no beta page. Nothing while sign-ups are closed, so no button
+ * leads to a form that isn't there.
+ *
+ * @return string Empty when there is nowhere to sign up.
+ */
+function nota_beta_url() {
+	if ( ! nota_beta_open() ) {
+		return '';
+	}
+	if ( nota_is_beta() ) {
+		return '#signup';
+	}
+	$id = nota_beta_page_id();
+	if ( $id ) {
+		$url = get_permalink( $id );
+		return nota_base_lang() === nota_lang() ? $url : add_query_arg( 'lang', nota_lang(), $url );
+	}
+	if ( nota_landing_enabled() && '' !== trim( nota_t( 'join_title' ) ) ) {
+		return nota_section_url( 'join' );
+	}
+	return '';
+}
+
+/**
+ * The release notes page went with the downloads in 1.5.0: its old addresses lead to
+ * the sign-up instead, or the home page. A page built with Elementor stays its own.
+ *
+ * @return void
+ */
+function nota_beta_retired_pages() {
+	if ( ! is_page() || nota_is_builder_page( get_queried_object_id() ) ) {
+		return;
+	}
+	$template = get_page_template_slug( get_queried_object_id() );
+	if ( 'page-templates/release-notes.php' !== $template && ( '' !== $template || ! is_page( array( 'releases', 'release-notes' ) ) ) ) {
+		return;
+	}
+	$to = nota_beta_url();
+	wp_safe_redirect( '' !== $to ? $to : nota_lang_url( nota_lang() ), 302 );
+	exit;
+}
+add_action( 'template_redirect', 'nota_beta_retired_pages', 1 );
+
+/**
  * The devices a tester can pick, with their names in each language.
  *
  * @return array<string, array{en: string, am: string}>
@@ -593,6 +678,21 @@ function nota_beta_shortcode() {
 }
 add_shortcode( 'nota_beta_signup', 'nota_beta_shortcode' );
 
+/**
+ * [nota_releases]: the release notes before 1.5.0. A page that still has it shows a
+ * sign-up button in its place, or nothing, rather than the shortcode as text.
+ *
+ * @return string
+ */
+function nota_releases_shortcode() {
+	$url = nota_beta_url();
+	if ( '' === $url ) {
+		return '';
+	}
+	return sprintf( '<p><a class="button button--primary" href="%s">%s</a></p>', esc_url( $url ), esc_html( nota_t( 'cta_signup' ) ) );
+}
+add_shortcode( 'nota_releases', 'nota_releases_shortcode' );
+
 /* --- The list in wp-admin ---------------------------------------------------------- */
 
 /**
@@ -697,6 +797,10 @@ function nota_beta_column( $column, $id ) {
 			$note = (string) get_post_field( 'post_content', $id );
 			if ( '' !== $note ) {
 				printf( '<p class="description" style="margin-top:4px">%s</p>', esc_html( wp_trim_words( $note, 30 ) ) );
+			}
+			$quiet = (int) get_post_meta( $id, '_nota_beta_no_mail', true );
+			if ( $quiet ) {
+				printf( '<p class="description" style="margin-top:4px"><strong>%s</strong></p>', esc_html( 'Asked for no emails, ' . wp_date( get_option( 'date_format' ), $quiet ) ) );
 			}
 			break;
 		case 'nota_telegram':
@@ -974,10 +1078,11 @@ function nota_beta_csv() {
 	fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- As above.
 	// No escape character: a quote is always doubled, so a backslash before one can't
 	// end a cell early and start a new one with a formula.
-	fputcsv( $out, array( 'Signed up', 'Name', 'Email', 'Telegram', 'Telegram link', 'Devices', 'Language', 'Note', 'Link sent' ), ',', '"', '' );
+	fputcsv( $out, array( 'Signed up', 'Name', 'Email', 'Telegram', 'Telegram link', 'Devices', 'Language', 'Note', 'Link sent', 'No emails since' ), ',', '"', '' );
 	foreach ( $ids as $id ) {
 		$telegram = (string) get_post_meta( $id, '_nota_beta_telegram', true );
 		$sent     = (int) get_post_meta( $id, '_nota_beta_sent', true );
+		$quiet    = (int) get_post_meta( $id, '_nota_beta_no_mail', true );
 		$row      = array(
 			wp_date( 'Y-m-d H:i', (int) get_post_timestamp( $id ) ),
 			nota_beta_name( $id ),
@@ -988,6 +1093,7 @@ function nota_beta_csv() {
 			'am' === get_post_meta( $id, '_nota_beta_lang', true ) ? 'Amharic' : 'English',
 			nota_beta_note( $id ),
 			$sent ? wp_date( 'Y-m-d', $sent ) : '',
+			$quiet ? wp_date( 'Y-m-d', $quiet ) : '',
 		);
 		fputcsv( $out, array_map( 'nota_beta_csv_cell', $row ), ',', '"', '' );
 	}
@@ -1053,6 +1159,21 @@ function nota_beta_export( $email ) {
 				),
 			),
 		);
+		$last = count( $data ) - 1;
+		$more = array(
+			'_nota_beta_sent'    => 'Beta link sent',
+			'_nota_beta_mailed'  => 'Last emailed',
+			'_nota_beta_no_mail' => 'Asked for no emails',
+		);
+		foreach ( $more as $key => $name ) {
+			$when = (int) get_post_meta( $id, $key, true );
+			if ( $when ) {
+				$data[ $last ]['data'][] = array(
+					'name'  => $name,
+					'value' => wp_date( 'Y-m-d H:i', $when ),
+				);
+			}
+		}
 	}
 	return array(
 		'data' => $data,

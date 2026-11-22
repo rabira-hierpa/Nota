@@ -1,14 +1,14 @@
 <?php
 /**
- * Counting visits and download clicks, switched on in the Customizer under Nota
- * landing page, Visits and downloads.
+ * Counting visits and sign-ups, switched on in the Customizer under Nota landing
+ * page, Visits and sign-ups.
  *
  * Umami is the one the theme is built for: it sets no cookies and keeps nothing
  * that identifies a visitor, so the site needs no cookie banner, which suits an app
  * whose promise is that nothing leaves your device. Its free cloud plan counts
- * custom events, which is what tells you which download button people press.
+ * custom events, which is how each new beta sign-up is counted (site.js sends it).
  * Cloudflare Web Analytics is there as well, for visits only: it has no custom
- * events, so it can't count the buttons.
+ * events, so it can't count sign-ups.
  *
  * Nothing loads for people who can edit the site, so your own visits don't count,
  * nor in the Customizer's preview.
@@ -122,18 +122,3 @@ function nota_analytics_head() {
 	}
 }
 add_action( 'wp_head', 'nota_analytics_head', 20 );
-
-/**
- * The attributes that make Umami count a click on a download link as a Download
- * event, with the build as its platform. Umami waits for the count to be sent
- * before it follows the link.
- *
- * @param string $platform The build, as in nota_asset_platform(): mac-arm64, android...
- * @return string Attributes with a space before them, safe to print, or nothing.
- */
-function nota_track_download( $platform ) {
-	if ( '' === nota_umami_id() ) {
-		return '';
-	}
-	return ' data-umami-event="Download" data-umami-event-platform="' . esc_attr( $platform ) . '"';
-}

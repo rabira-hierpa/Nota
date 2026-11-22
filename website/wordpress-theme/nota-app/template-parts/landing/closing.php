@@ -1,7 +1,7 @@
 <?php
 /**
- * Landing page: one last call to download, above the footer. Emptying its
- * headline hides it.
+ * Landing page: one last call to sign up, above the footer. Emptying its headline
+ * hides it.
  *
  * @package Nota
  */
@@ -12,7 +12,7 @@ if ( '' === trim( nota_t( 'closing_title' ) ) ) {
 	return;
 }
 
-$nota_guide = nota_opt( 'phone_guide_url' );
+$nota_signup = nota_beta_url();
 ?>
 <section class="closing" aria-labelledby="closing-title">
 	<div class="wrap">
@@ -20,18 +20,11 @@ $nota_guide = nota_opt( 'phone_guide_url' );
 			<div class="closing__logo"><?php nota_logo(); ?></div>
 			<?php nota_field( 'closing_title', 'h2', 'section-title closing__title', 'closing-title' ); ?>
 			<?php nota_field( 'closing_text', 'p', 'closing__text' ); ?>
-			<div class="closing__actions">
-				<a class="button button--primary" href="#download">
-					<?php echo nota_icon( 'download-simple' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A file shipped with the theme. ?>
-					<?php nota_text( 'cta_download' ); ?>
-				</a>
-				<?php if ( '' !== $nota_guide && '' !== nota_t( 'phone_guide' ) ) : ?>
-					<a class="button button--quiet" href="<?php echo esc_url( $nota_guide ); ?>" rel="noopener">
-						<?php nota_text( 'phone_guide' ); ?>
-						<?php echo nota_icon( 'arrow-up-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A file shipped with the theme. ?>
-					</a>
-				<?php endif; ?>
-			</div>
+			<?php if ( '' !== $nota_signup ) : ?>
+				<div class="closing__actions">
+					<a class="button button--primary" href="<?php echo esc_url( $nota_signup ); ?>"><?php nota_text( 'cta_signup' ); ?></a>
+				</div>
+			<?php endif; ?>
 		</div>
 	</div>
 </section>

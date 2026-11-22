@@ -397,8 +397,7 @@ code {
 .tile__text,
 .privacy__item > div,
 .device > div,
-.download__head,
-.download__foot,
+.join__head,
 .site-footer__about,
 .site-footer__contact {
 	grid-template-columns: minmax(0, 1fr);
@@ -1478,16 +1477,6 @@ code {
 	background: #79d39c;
 }
 
-.closing .button--quiet {
-	border-color: rgb(255 255 255 / 0.18);
-	background: transparent;
-	color: #f2f5f1;
-}
-
-.closing .button--quiet:hover {
-	border-color: rgb(255 255 255 / 0.45);
-}
-
 @media (max-width: 900px) {
 	.steps,
 	.ways {
@@ -1759,19 +1748,6 @@ code {
 	max-width: 62ch;
 }
 
-.device__actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px 22px;
-	margin-top: 4px;
-}
-
-.device__signup {
-	width: 100%;
-	margin-top: 8px;
-}
-
 .phones {
 	grid-column: 8 / -1;
 	display: grid;
@@ -1798,156 +1774,50 @@ code {
 	margin-top: 56px;
 }
 
-/* --- Download ------------------------------------------------------------------ */
+/* --- Beta band ----------------------------------------------------------------- */
 
-.download {
+.join {
 	padding-top: var(--section);
 }
 
-.download__grid {
+.join__grid {
 	display: grid;
 	grid-template-columns: repeat(12, minmax(0, 1fr));
 	gap: 32px 24px;
 	align-items: start;
 }
 
-.download__head {
-	grid-column: 1 / span 4;
+.join__head {
+	grid-column: 1 / span 5;
 	display: grid;
 	gap: 14px;
 	justify-items: start;
 }
 
-.download__version {
-	font-size: 0.875rem;
-	font-weight: 600;
-	font-variant-numeric: tabular-nums;
-}
-
-.download__count {
-	margin-top: -8px;
+.join__systems {
 	color: var(--muted);
-	font-size: 0.875rem;
-	font-variant-numeric: tabular-nums;
+	font-size: 0.95rem;
 }
 
-.download__groups {
-	grid-column: 6 / -1;
-}
-
-.dl-group {
+.join__panel {
+	grid-column: 7 / -1;
 	display: grid;
-	grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
-	gap: 8px 24px;
-	padding-block: 24px;
-	border-top: 1px solid var(--line);
-}
-
-.dl-group:first-child {
-	padding-top: 0;
-	border-top: 0;
-}
-
-.dl-group__os {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 6px 10px;
-	align-self: start;
-	padding-top: 10px;
-	font-size: 1.1rem;
-}
-
-.dl-group__name {
-	font-size: 1.05rem;
-	font-weight: 700;
-}
-
-.dl-group__yours {
-	flex-basis: 100%;
-	color: var(--accent-ink);
-	font-size: 0.8rem;
-	font-weight: 600;
-}
-
-.dl-group__yours[hidden] {
-	display: none;
-}
-
-.dl-group__files {
-	display: grid;
-	gap: 2px;
-}
-
-.dl-file {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	gap: 0 16px;
-	align-items: center;
-	padding: 10px 14px;
-	border-radius: 12px;
-	text-decoration: none;
-	transition: background-color 0.15s ease;
-}
-
-.dl-file:hover {
-	background: var(--sidebar);
-}
-
-.dl-file__label {
-	font-weight: 600;
-}
-
-.dl-file__meta {
-	grid-column: 1;
-	color: var(--muted);
-	font-size: 0.85rem;
-}
-
-.dl-file .icon {
-	grid-column: 2;
-	grid-row: 1 / span 2;
-	color: var(--accent-ink);
-}
-
-.dl-group__note {
-	grid-column: 2;
-	padding-inline: 14px;
-	color: var(--muted);
-	font-size: 0.9rem;
-}
-
-.dl-group__note summary {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	padding-block: 6px;
-	color: var(--ink);
-	font-weight: 600;
-	list-style: none;
-	cursor: pointer;
-}
-
-.dl-group__note summary::-webkit-details-marker {
-	display: none;
-}
-
-.dl-group__note[open] summary .icon {
-	transform: rotate(180deg);
-}
-
-.dl-group__note p {
-	padding-block: 4px 8px;
-	max-width: 62ch;
-}
-
-.download__foot {
-	grid-column: 6 / -1;
-	display: grid;
-	gap: 12px;
+	gap: 22px;
 	justify-items: start;
-	padding-top: 24px;
-	border-top: 1px solid var(--line);
+}
+
+.join__panel .beta__steps-title,
+.join__panel .beta__steps {
+	margin-top: 0;
+}
+
+.join__panel .beta__steps-title {
+	margin-bottom: -8px;
+}
+
+.join__panel .beta-form,
+.join__panel .beta-done {
+	width: 100%;
 }
 
 /* --- Questions ----------------------------------------------------------------- */
@@ -2285,7 +2155,7 @@ code {
 	color: var(--accent-ink);
 }
 
-/* Tables and code blocks in posts and release notes: a table wraps its cells
+/* Tables and code blocks in posts: a table wraps its cells
    before it ever makes a phone scroll sideways. */
 .prose h5,
 .prose h6 {
@@ -2344,143 +2214,6 @@ code {
 	font-size: inherit;
 }
 
-.release-table {
-	overflow-x: auto;
-}
-
-/* --- Release notes ---------------------------------------------------------------- */
-
-.releases-page__head {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	max-width: 720px;
-	padding-bottom: clamp(28px, 4vw, 44px);
-}
-
-.releases-page__head .page-intro {
-	margin-bottom: 0;
-	max-width: 62ch;
-}
-
-.releases-page__text {
-	margin-top: 20px;
-}
-
-.release {
-	display: grid;
-	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-	gap: 20px 24px;
-	padding-block: clamp(32px, 5vw, 56px);
-	border-top: 1px solid var(--line);
-}
-
-.release__head {
-	position: sticky;
-	top: 96px;
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	align-self: start;
-	gap: 10px;
-	min-width: 0;
-}
-
-.admin-bar .release__head {
-	top: 128px;
-}
-
-.release__title {
-	font-size: clamp(1.5rem, 2.6vw, 2rem);
-	font-weight: 700;
-	line-height: 1.15;
-	letter-spacing: -0.02em;
-}
-
-.release__meta {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 6px 12px;
-	color: var(--muted);
-	font-size: 0.9rem;
-	font-variant-numeric: tabular-nums;
-}
-
-.release__badge {
-	display: inline-flex;
-	align-items: center;
-	min-height: 24px;
-	padding: 2px 10px;
-	border-radius: 999px;
-	background: var(--accent-soft);
-	color: var(--accent-ink);
-	font-size: 0.78rem;
-	font-weight: 700;
-}
-
-.release__badge--quiet {
-	background: var(--sidebar);
-	color: var(--muted);
-}
-
-.release__count {
-	color: var(--muted);
-	font-size: 0.9rem;
-	font-variant-numeric: tabular-nums;
-}
-
-.release__links {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 12px 20px;
-	margin-top: 6px;
-}
-
-.release__body {
-	min-width: 0;
-	max-width: 720px;
-}
-
-.release__lang-note {
-	margin-bottom: 18px;
-	padding: 10px 14px;
-	border-radius: 12px;
-	background: var(--sidebar);
-	color: var(--muted);
-	font-size: 0.9rem;
-}
-
-.release__notes {
-	font-size: 1rem;
-}
-
-.release__notes > :first-child {
-	margin-top: 0;
-}
-
-.release__notes h3 {
-	font-size: 1.15rem;
-}
-
-.release__notes h4 {
-	font-size: 1rem;
-}
-
-.releases__more,
-.releases__empty {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	justify-items: start;
-	gap: 12px;
-	padding-top: 28px;
-	border-top: 1px solid var(--line);
-}
-
-.releases__empty {
-	color: var(--muted);
-}
-
 /* --- Narrow screens ------------------------------------------------------------- */
 
 @media (max-width: 900px) {
@@ -2500,9 +2233,8 @@ code {
 	.privacy__list,
 	.devices__text,
 	.phones,
-	.download__head,
-	.download__groups,
-	.download__foot,
+	.join__head,
+	.join__panel,
 	.site-footer__about,
 	.site-footer__contact {
 		grid-column: 1 / -1;
@@ -2566,14 +2298,6 @@ code {
 
 	.faq__list {
 		columns: 1;
-	}
-
-	.release {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.release__head {
-		position: static;
 	}
 }
 
@@ -2657,26 +2381,6 @@ code {
 	.stat {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 10px;
-	}
-
-	.dl-group {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.dl-group__os {
-		padding-top: 0;
-	}
-
-	.dl-group__note {
-		grid-column: 1;
-	}
-
-	.dl-file {
-		padding-inline: 0;
-	}
-
-	.dl-group__note {
-		padding-inline: 0;
 	}
 
 	.privacy__item,

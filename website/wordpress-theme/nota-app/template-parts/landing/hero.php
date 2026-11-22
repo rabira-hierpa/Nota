@@ -6,6 +6,8 @@
  */
 
 defined( 'ABSPATH' ) || exit;
+
+$nota_signup = nota_beta_url();
 ?>
 <section class="hero" aria-labelledby="hero-title">
 	<div class="wrap hero__grid">
@@ -20,10 +22,9 @@ defined( 'ABSPATH' ) || exit;
 		<div class="hero__side">
 			<?php nota_field( 'hero_text', 'p', 'hero__text' ); ?>
 			<div class="hero__actions">
-				<a class="button button--primary" href="#download">
-					<?php echo nota_icon( 'download-simple' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A file shipped with the theme. ?>
-					<?php nota_text( 'cta_download' ); ?>
-				</a>
+				<?php if ( '' !== $nota_signup ) : ?>
+					<a class="button button--primary" href="<?php echo esc_url( $nota_signup ); ?>"><?php nota_text( 'cta_signup' ); ?></a>
+				<?php endif; ?>
 				<?php if ( '' !== nota_t( 'hero_secondary' ) ) : ?>
 					<a class="button button--quiet" href="#speech">
 						<?php nota_text( 'hero_secondary' ); ?>

@@ -6,8 +6,6 @@
  */
 
 defined( 'ABSPATH' ) || exit;
-
-$nota_models = nota_opt( 'models_url' );
 ?>
 <section class="proof" aria-labelledby="proof-title">
 	<div class="wrap proof__grid">
@@ -24,12 +22,6 @@ $nota_models = nota_opt( 'models_url' );
 		</dl>
 		<div class="proof__foot">
 			<?php nota_field( 'proof_note', 'p', 'proof__note' ); ?>
-			<?php if ( '' !== $nota_models && '' !== nota_t( 'proof_link' ) ) : ?>
-				<a class="text-link" href="<?php echo esc_url( $nota_models ); ?>" rel="noopener">
-					<?php nota_text( 'proof_link' ); ?>
-					<?php echo nota_icon( 'arrow-up-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A file shipped with the theme. ?>
-				</a>
-			<?php endif; ?>
 		</div>
 	</div>
 </section>

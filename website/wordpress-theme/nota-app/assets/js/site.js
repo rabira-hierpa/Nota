@@ -1,5 +1,4 @@
-/* Nota's site: the theme toggle, the clip, the band of phrases, the visitor's system, today's date,
-   the beta sign-up.
+/* Nota's site: the theme toggle, the clip, the band of phrases, the beta sign-up, today's date.
    The page reads and works without any of this. */
 (function () {
   "use strict";
@@ -171,29 +170,6 @@
       band.classList.toggle("is-paused", paused);
     });
   });
-
-  /* --- The visitor's system goes first ------------------------------------ */
-
-  function detectSystem() {
-    var ua = navigator.userAgent;
-    var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
-    if (/android|iphone|ipad|ipod/i.test(ua) || (/mac/i.test(platform) && navigator.maxTouchPoints > 1)) return null;
-    if (/mac/i.test(platform)) return "mac";
-    if (/win/i.test(platform)) return "win";
-    if (/linux|x11/i.test(platform)) return "linux";
-    return null;
-  }
-
-  var groups = document.querySelector("[data-download-groups]");
-  var system = detectSystem();
-  if (groups && system) {
-    var mine = groups.querySelector('[data-os="' + system + '"]');
-    if (mine) {
-      groups.insertBefore(mine, groups.firstElementChild);
-      var tag = mine.querySelector(".dl-group__yours");
-      if (tag) tag.hidden = false;
-    }
-  }
 
   /* --- The beta sign-up ---------------------------------------------------- */
 

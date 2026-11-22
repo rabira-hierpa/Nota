@@ -36,18 +36,12 @@ function nota_document_title( $title ) {
 add_filter( 'pre_get_document_title', 'nota_document_title', 99 );
 
 /**
- * The copy that names and describes this page, if it is one of the theme's own
- * pages besides the landing page: the release notes or the beta sign-up.
+ * The copy that names and describes this page, if it is the theme's own page
+ * besides the landing page: the beta sign-up.
  *
  * @return array{title: string, intro: string}|null Field keys.
  */
 function nota_seo_page_copy() {
-	if ( nota_is_releases() ) {
-		return array(
-			'title' => 'releases_title',
-			'intro' => 'releases_intro',
-		);
-	}
 	if ( nota_is_beta() ) {
 		return array(
 			'title' => 'beta_title',
@@ -58,19 +52,19 @@ function nota_seo_page_copy() {
 }
 
 /**
- * The release notes or beta page's title, in its language.
+ * The beta page's title, in its language.
  *
  * @param array<string, string> $parts The title's parts.
  * @return array<string, string>
  */
-function nota_releases_title_parts( $parts ) {
+function nota_page_title_parts( $parts ) {
 	$copy = nota_seo_page_copy();
 	if ( $copy && ! nota_seo_plugin_active() && '' !== nota_plain( $copy['title'] ) ) {
 		$parts['title'] = nota_plain( $copy['title'] );
 	}
 	return $parts;
 }
-add_filter( 'document_title_parts', 'nota_releases_title_parts' );
+add_filter( 'document_title_parts', 'nota_page_title_parts' );
 
 /**
  * WordPress's canonical and short links know nothing of ?lang, so they go.
@@ -124,7 +118,7 @@ function nota_seo_head() {
 add_action( 'wp_head', 'nota_seo_head', 2 );
 
 /**
- * The release notes or beta page's tags: its own canonical in each language, and
+ * The beta page's tags: its own canonical in each language, and
  * the links between the two.
  *
  * @param array{title: string, intro: string} $copy Field keys, from nota_seo_page_copy().
@@ -198,7 +192,7 @@ function nota_seo_tags( $title, $description, $url ) {
 function nota_seo_json_ld() {
 	$home        = nota_lang_url( nota_base_lang() );
 	$description = nota_plain( 'seo_description' );
-	$github      = untrailingslashit( nota_opt( 'github_url' ) );
+	$social      = array_values( array_filter( array( nota_opt( 'facebook_url' ), nota_opt( 'instagram_url' ), nota_opt( 'tiktok_url' ) ) ) );
 
 	$application = array(
 		'@type'               => 'SoftwareApplication',
@@ -207,11 +201,8 @@ function nota_seo_json_ld() {
 		'url'                 => $home,
 		'applicationCategory' => 'ProductivityApplication',
 		'operatingSystem'     => 'macOS, Windows, Linux',
-		'softwareVersion'     => nota_opt( 'version' ),
-		'downloadUrl'         => $github . '/releases/latest',
 		'inLanguage'          => array( 'am', 'en' ),
 		'isAccessibleForFree' => true,
-		'license'             => 'https://opensource.org/license/mit',
 		'image'               => get_theme_file_uri( 'assets/img/icon-512.png' ),
 		'screenshot'          => array(
 			get_theme_file_uri( 'assets/img/main-' . nota_lang() . '-light-2000.webp' ),
@@ -223,7 +214,6 @@ function nota_seo_json_ld() {
 			'priceCurrency' => 'USD',
 		),
 		'publisher'           => array( '@id' => $home . '#organization' ),
-		'sameAs'              => array( $github ),
 	);
 	if ( '' !== $description ) {
 		$application['description'] = $description;
@@ -232,16 +222,16 @@ function nota_seo_json_ld() {
 	$graph = array( $application );
 
 	if ( ! nota_seo_plugin_active() ) {
-		$same_as = array_values( array_filter( array( $github, nota_opt( 'facebook_url' ), nota_opt( 'instagram_url' ), nota_opt( 'tiktok_url' ) ) ) );
-
 		$organization = array(
 			'@type'  => 'Organization',
 			'@id'    => $home . '#organization',
 			'name'   => 'Rz Codes',
 			'url'    => $home,
 			'logo'   => get_theme_file_uri( 'assets/img/icon-512.png' ),
-			'sameAs' => $same_as,
 		);
+		if ( $social ) {
+			$organization['sameAs'] = $social;
+		}
 		if ( '' !== nota_opt( 'email' ) ) {
 			$organization['email'] = nota_opt( 'email' );
 		}
