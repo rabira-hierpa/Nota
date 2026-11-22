@@ -1,21 +1,23 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'audio_messages.dart';
-import 'common_messages.dart';
-import 'date_words.dart';
-import 'editor_messages.dart';
-import 'notes_messages.dart';
-import 'settings_messages.dart';
-import 'speech_messages.dart';
+import 'package:nota/l10n/audio_messages.dart';
+import 'package:nota/l10n/common_messages.dart';
+import 'package:nota/l10n/date_words.dart';
+import 'package:nota/l10n/editor_messages.dart';
+import 'package:nota/l10n/floating_mic_messages.dart';
+import 'package:nota/l10n/notes_messages.dart';
+import 'package:nota/l10n/settings_messages.dart';
+import 'package:nota/l10n/speech_messages.dart';
 
-export 'audio_messages.dart';
-export 'common_messages.dart';
-export 'date_words.dart';
-export 'editor_messages.dart';
-export 'notes_messages.dart';
-export 'settings_messages.dart';
-export 'speech_messages.dart';
+export 'package:nota/l10n/audio_messages.dart';
+export 'package:nota/l10n/common_messages.dart';
+export 'package:nota/l10n/date_words.dart';
+export 'package:nota/l10n/editor_messages.dart';
+export 'package:nota/l10n/floating_mic_messages.dart';
+export 'package:nota/l10n/notes_messages.dart';
+export 'package:nota/l10n/settings_messages.dart';
+export 'package:nota/l10n/speech_messages.dart';
 
 /// Every word the interface shows, in English and in Amharic. Both instances
 /// are built from the same classes, so the type system checks that neither
@@ -31,6 +33,7 @@ class Messages {
     required this.editor,
     required this.audio,
     required this.speech,
+    required this.floatingMic,
     required this.settings,
     required this.dates,
   });
@@ -43,6 +46,7 @@ class Messages {
     editor: EditorMessages.en,
     audio: AudioMessages.en,
     speech: SpeechMessages.en,
+    floatingMic: FloatingMicMessages.en,
     settings: SettingsMessages.en,
     dates: const DateWords(today: 'Today', yesterday: 'Yesterday', gregorianLocale: 'en_GB', comma: ', '),
   );
@@ -55,6 +59,7 @@ class Messages {
     editor: EditorMessages.am,
     audio: AudioMessages.am,
     speech: SpeechMessages.am,
+    floatingMic: FloatingMicMessages.am,
     settings: SettingsMessages.am,
     dates: const DateWords(today: 'ዛሬ', yesterday: 'ትናንት', gregorianLocale: 'am', comma: '፣ '),
   );
@@ -78,6 +83,7 @@ class Messages {
   final EditorMessages editor;
   final AudioMessages audio;
   final SpeechMessages speech;
+  final FloatingMicMessages floatingMic;
   final SettingsMessages settings;
   final DateWords dates;
 

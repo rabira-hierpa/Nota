@@ -46,3 +46,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Unit tests for the floating mic's Kotlin (src/test).
+    testImplementation("junit:junit:4.13.2")
+}

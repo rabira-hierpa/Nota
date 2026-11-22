@@ -4,7 +4,8 @@ Nota's phone app: Amharic notes you write or speak, offline. It keeps the
 desktop app's notes features (sections, nested `#tags`, search, `[[links]]`,
 Ethiopian dates, summarize and organize) and runs the same built-in Hohe
 speech model, with the punctuation model, on the phone through ONNX Runtime.
-The interface is in English or Amharic.
+On Android a floating mic types what you say into any other app (below). The
+interface is in English or Amharic.
 
 ## Build and run
 
@@ -73,11 +74,59 @@ download with an empty one.
 
 Transcribing needs about 2 GB of free memory.
 
+## The floating mic (Android)
+
+Speak Amharic into any app. While a text box is in use, in any app, a round
+mic floats at the edge of the screen. Tap it to start and tap again to stop,
+or hold it while you speak and let go. Hohe writes the words, with full stops
+and question marks, and Nota types them at the text box's cursor. An app that
+won't take typed text gets them on the clipboard instead, and the bubble says
+so. Tap it while it writes to stop waiting. Drag the bubble to move it; it
+keeps to the side you leave it on.
+
+Turn it on in **Settings, Floating mic**. Nota says what the access is for, then
+opens Android's Accessibility settings, where you choose **Nota floating mic**.
+Android 13 and later block that setting for apps installed from a file: open
+App info, tap ⋮, choose **Allow restricted settings**, then try again. Nota
+also needs the microphone, and the speech models.
+
+The access is used for two things only: knowing which text box has focus, and
+typing into it. Nothing else on screen is read, and the audio never leaves the
+phone.
+
+How it fits together, in `android/app/src/main/kotlin/com/rzcodes/nota/`:
+
+- `floatingmic/FloatingMicService.kt`, an accessibility service, draws the
+  bubble as an accessibility overlay (so no "display over other apps"
+  permission) and types with `ACTION_SET_TEXT`, or pastes.
+- `floatingmic/MicService.kt` records as a microphone foreground service,
+  started by a tap on the bubble: Android allows that because the bubble is on
+  screen. Up to 5 minutes at a time.
+- The audio goes over the `nota/floating_mic` channel to
+  `lib/features/speech/floating_mic/`, which transcribes it with the app's
+  own `SpeechService`. `NotaEngine.kt` keeps one Flutter engine for the app and
+  the bubble: the bubble may start it before Nota's screen opens, and the
+  screen attaches to it later, so Hohe never loads twice. Flutter itself
+  loads off the main thread as soon as a text box has focus: started cold on
+  the main thread, it held the first tap for 2 seconds.
+
+iOS lets no app float over others. There the equivalent would be a keyboard
+extension, which isn't built.
+
+To try it on an emulator, turn it on with adb, then let the debug build's hook
+dictate a 16 kHz mono WAV from the phone as if it were spoken:
+
+```bash
+adb shell settings put secure enabled_accessibility_services com.rzcodes.nota/com.rzcodes.nota.floatingmic.FloatingMicService
+adb shell am broadcast -n com.rzcodes.nota/.floatingmic.DebugDictation --es wav /sdcard/Android/data/com.rzcodes.nota/files/eval/000.wav
+```
+
 ## Tests
 
 ```bash
 flutter analyze
 flutter test
+(cd android && ./gradlew :app:testDebugUnitTest)   # the floating mic's Kotlin
 ```
 
 `integration_test/hohe_eval_test.dart` runs Hohe on a phone or emulator

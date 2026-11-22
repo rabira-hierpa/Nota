@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="floating_mic_label">የNota ተንሳፋፊ ማይክ</string>
+    <string name="floating_mic_summary">በሚጽፉበት የጽሑፍ ሳጥን አጠገብ ማይክ። ይንኩት ወይም ተጭነው ይያዙት፣ በአማርኛ ይናገሩ፣ Nota ቃላትዎን እዚያ ይጽፋል።</string>
+    <string name="floating_mic_description">በማንኛውም መተግበሪያ የጽሑፍ ሳጥን ሲጠቀሙ የNota ተንሳፋፊ ማይክ ይታያል። ለመጀመር እና ለማቆም ይንኩት፣ ወይም እየተናገሩ ተጭነው ይያዙት። Nota አማርኛዎን በዚህ ስልክ ላይ ወደ ጽሑፍ ቀይሮ ይጽፉበት በነበረው ቦታ ያስገባዋል።\n\nNota ይህን ፈቃድ የሚጠቀመው የጽሑፍ ሳጥን ሲከፈት ለማወቅ እና ቃላትዎን በውስጡ ለመጻፍ ብቻ ነው። በስክሪኑ ላይ ሌላ ምንም አያነብም፣ ምንም ነገርም ከስልክዎ አይወጣም።</string>
+    <string name="floating_mic_bubble">የNota ማይክ። ለመናገር ይንኩ፣ ለማቆም እንደገና ይንኩ፣ ወይም እየተናገሩ ተጭነው ይያዙ።</string>
+    <string name="floating_mic_channel">ተንሳፋፊ ማይክ</string>
+    <string name="floating_mic_listening">Nota እያዳመጠ ነው</string>
+    <string name="floating_mic_writing">Nota ያሉትን እየጻፈ ነው</string>
+    <string name="floating_mic_needs_microphone">Nota ማይክሮፎኑን ይፈልጋል። Nota ን ይክፈቱ እና በቅንብሮች፣ ተንሳፋፊ ማይክ ውስጥ ይፍቀዱ።</string>
+    <string name="floating_mic_no_microphone">ማይክሮፎኑ መጀመር አልቻለም። እንደገና ይሞክሩ።</string>
+    <string name="floating_mic_copied">ተቀድቷል። ይጽፉበት በነበረው ቦታ ይለጥፉት።</string>
+    <string name="floating_mic_failed">Nota ያንን መጻፍ አልቻለም። እንደገና ይሞክሩ።</string>
+</resources>

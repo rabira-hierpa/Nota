@@ -180,7 +180,12 @@ the app downloads them from `https://models.nota.et/v1/` (Cloudflare R2
 bucket `nota-models`, uploaded with rclone; a new set of models goes in a new
 folder), or the user copies them in (adb, Finder or the file picker). On iOS the plugin
 can't turn ONNX Runtime's arena off, so the weights stay out of it through a
-session config. Change a desktop module and its Dart port together. Toolchain:
+session config. On Android a floating mic dictates into any app
+(`android/.../floatingmic/`: an accessibility service draws the bubble and
+types into the focused text box, a microphone foreground service records,
+and `lib/features/speech/floating_mic/` transcribes in the app's one Flutter
+engine, `NotaEngine.kt`); mobile/README.md has the details. Change a desktop
+module and its Dart port together. Toolchain:
 `~/flutter/bin`, Java 21 from Homebrew, SDK in `~/Library/Android/sdk`; the
 `nota_test` emulator (Android 16, 6 GB) runs `integration_test/hohe_eval_test.dart`.
 
