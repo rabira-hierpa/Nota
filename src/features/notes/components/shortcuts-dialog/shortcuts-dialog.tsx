@@ -3,11 +3,12 @@
 import { useEffect, useId, useMemo, useRef } from "react";
 import { XClose } from "@untitledui/icons";
 import { formatAccelerator, isMacPlatform } from "@/features/notes/lib/accelerators";
+import { useSystemDictationStore } from "@/features/notes/stores/system-dictation-store";
 import { useViewStore } from "@/features/notes/stores/view-store";
 import { useMessages } from "@/hooks/use-messages";
 import { useLocaleStore } from "@/stores/locale-store";
 import { EDITOR_KEYS, KEYMAP } from "@shared/keymap";
-import type { KeyGroup } from "@shared/keymap";
+import type { KeyBinding, KeyGroup } from "@shared/keymap";
 import { commandLabel, commandWhen, editorKeyLabel, GROUP_LABELS } from "@shared/keymap-labels";
 
 const GROUPS: readonly KeyGroup[] = ["Notes", "Note", "Voice", "View"];
@@ -22,6 +23,23 @@ export function ShortcutsDialog() {
   const m = useMessages();
   const locale = useLocaleStore((state) => state.locale);
   const groups = GROUP_LABELS[locale];
+  const dictation = useSystemDictationStore((state) => state.status);
+  const loadDictation = useSystemDictationStore((state) => state.load);
+
+  // The dictation shortcut is the user's own: ask main for it when the list opens.
+  useEffect(() => {
+    if (open) void loadDictation();
+  }, [open, loadDictation]);
+
+  /** Dictation into any app shows the keys chosen in Settings (a key to hold, and a shortcut), or that it's off. */
+  const keysFor = (binding: KeyBinding): string => {
+    if (!binding.global || !dictation) return formatAccelerator(binding.accelerator, mac);
+    const { enabled, holdKey, accelerator } = dictation.settings;
+    if (!enabled) return m.shortcuts.off;
+    const shortcut = formatAccelerator(accelerator, mac);
+    if (dictation.hold === "unavailable" || !holdKey) return shortcut;
+    return `${m.shortcuts.hold(m.anywhere.holdKeys[holdKey])} · ${shortcut}`;
+  };
 
   useEffect(() => {
     const element = ref.current;
@@ -36,7 +54,7 @@ export function ShortcutsDialog() {
       rows: KEYMAP.filter((binding) => binding.group === group).map((binding) => {
         const label = commandLabel(binding, locale);
         const when = commandWhen(binding, locale);
-        return { label: when ? `${label} (${when})` : label, keys: formatAccelerator(binding.accelerator, mac) };
+        return { label: when ? `${label} (${when})` : label, keys: keysFor(binding) };
       }),
     })),
     {
@@ -49,7 +67,11 @@ export function ShortcutsDialog() {
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={() => setOpen(false)}
+      // Escape closes it natively. The close event can come late (a window drawing no frames
+      // fires it only at the next input), after ⌘/ has opened the list again: then it's stale.
+      onClose={() => {
+        if (!ref.current?.open) setOpen(false);
+      }}
       className="m-auto max-h-[min(40rem,calc(100vh-4rem))] w-[min(42rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-ink/30"
     >
       <div className="sticky top-0 flex items-center border-b border-line bg-surface px-5 py-3">
@@ -58,7 +80,7 @@ export function ShortcutsDialog() {
         </h2>
         <button
           type="button"
-          onClick={() => ref.current?.close()}
+          onClick={() => setOpen(false)}
           aria-label={m.common.close}
           className="flex size-8 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink"
         >

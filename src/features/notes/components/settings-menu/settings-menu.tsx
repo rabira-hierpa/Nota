@@ -6,6 +6,7 @@ import { CalendarSwitch } from "@/features/notes/components/calendar-switch";
 import { LanguageSwitch } from "@/features/notes/components/language-switch";
 import { MicrophoneSelect } from "@/features/notes/components/microphone-select";
 import { ModelSelect } from "@/features/notes/components/model-select";
+import { SystemDictationSettings } from "@/features/notes/components/system-dictation-settings";
 import { ThemeSwitch } from "@/features/notes/components/theme-switch";
 import { useMessages } from "@/hooks/use-messages";
 import { onCommand } from "@/features/notes/lib/command-bus";
@@ -18,8 +19,8 @@ const ROW_BUTTON =
   "flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper px-3 py-1.5 text-left text-[13px] font-medium leading-5 text-ink hover:border-accent";
 
 /**
- * Settings that change rarely: language, appearance, dates, microphone, speech model, locked
- * notes, and the list of keyboard shortcuts. A native popover, so Escape and
+ * Settings that change rarely: language, appearance, dates, microphone, speech model,
+ * dictating into any app, locked notes, and the list of keyboard shortcuts. A native popover, so Escape and
  * clicking outside close it. ⌘, opens it.
  */
 export function SettingsMenu() {
@@ -80,6 +81,7 @@ export function SettingsMenu() {
         <CalendarSwitch />
         <MicrophoneSelect disabled={dictating} />
         <ModelSelect disabled={dictating} />
+        <SystemDictationSettings />
         <section aria-label={m.settings.lockedNotes}>
           <h2 className="mb-1.5 text-xs font-medium text-muted">{m.settings.lockedNotes}</h2>
           <p className="mb-2 text-xs leading-5 text-muted">{lockLabel}</p>

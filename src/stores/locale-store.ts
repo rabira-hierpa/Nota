@@ -11,6 +11,8 @@ interface LocaleStore {
   locale: Locale;
   /** Reads the saved language; call once on the client. */
   restore: () => void;
+  /** Reads it again, without telling main: another window (Settings) may have changed it. */
+  reload: () => void;
   setLocale: (locale: Locale) => void;
 }
 
@@ -27,6 +29,11 @@ export const useLocaleStore = create<LocaleStore>()((set) => ({
     if (!saved.success) return;
     set({ locale: saved.data });
     tellMain(saved.data);
+  },
+
+  reload: () => {
+    const saved = localeSchema.safeParse(readPreference(LOCALE_KEY));
+    if (saved.success) set({ locale: saved.data });
   },
 
   setLocale: (locale) => {

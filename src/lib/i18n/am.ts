@@ -1,6 +1,13 @@
 import type { Messages } from "@/lib/i18n/en";
 import { DESKTOP_ERRORS } from "@/lib/desktop";
-import { amharicMessages, BUILT_IN_MESSAGES, ENGINE_MESSAGES, HANDLER_ERRORS, MODEL_NAMES } from "@shared/messages";
+import {
+  amharicMessages,
+  BUILT_IN_MESSAGES,
+  DICTATION_ERRORS,
+  ENGINE_MESSAGES,
+  HANDLER_ERRORS,
+  MODEL_NAMES,
+} from "@shared/messages";
 import type { LocalModelMessage } from "@shared/messages";
 import type { LocalModelId } from "@shared/types/engine";
 
@@ -46,6 +53,10 @@ const BUILT_IN_AM: Record<keyof typeof BUILT_IN_MESSAGES, string> = {
   failedToStart: "Hohe በዚህ ኮምፒውተር ላይ መጀመር አልቻለም። Notaን እንደገና ያስጀምሩ፣ ከዚያ እንደገና ይሞክሩ።",
 };
 
+const DICTATION_AM: Record<keyof typeof DICTATION_ERRORS, string> = {
+  shortcutTaken: "ያንን አቋራጭ ሌላ መተግበሪያ እየተጠቀመበት ነው። ሌላ ይምረጡ።",
+};
+
 const DESKTOP_AM: Record<keyof typeof DESKTOP_ERRORS, string> = {
   missing: "ይህ ገጽ የሚሰራው በዴስክቶፕ መተግበሪያው ውስጥ ብቻ ነው። በ`npm run dev` ያስጀምሩት።",
   unresponsive: "የዴስክቶፕ መተግበሪያው ምላሽ አልሰጠም። እንደገና ይሞክሩ።",
@@ -63,6 +74,7 @@ const ARRIVING: ReadonlyMap<string, string> = new Map([
   ...pairs(ENGINE_MESSAGES, ENGINE_AM),
   ...pairs(DESKTOP_ERRORS, DESKTOP_AM),
   ...pairs(BUILT_IN_MESSAGES, BUILT_IN_AM),
+  ...pairs(DICTATION_ERRORS, DICTATION_AM),
   ...LOCAL_MODELS.flatMap((model) => pairs(amharicMessages(model), modelAm(MODEL_NAMES[model]))),
 ]);
 
@@ -377,7 +389,53 @@ export const am: Messages = {
     unavailable: "ንግግር አይገኝም",
     none: "የንግግር ሞዴል የለም",
   },
-  shortcuts: { title: "የቁልፍ ሰሌዳ አቋራጮች" },
+  shortcuts: { title: "የቁልፍ ሰሌዳ አቋራጮች", off: "ጠፍቷል", hold: (key: string) => `${key} ይዘው` },
+  anywhere: {
+    title: "በማንኛውም መተግበሪያ በድምፅ መጻፍ",
+    enable: "በሁሉም መተግበሪያዎች በድምፅ መጻፍን አብራ",
+    description: "በማንኛውም መተግበሪያ ውስጥ ይናገሩ፤ Nota ጽሑፉን ጠቋሚዎ ባለበት ይጽፈዋል። ምንም ነገር ከዚህ ኮምፒውተር አይወጣም።",
+    holdKey: "ይዘው ይናገሩ",
+    holdHint: "ቁልፉን ይዘው ይናገሩ፤ ሲለቁት Nota ያሉትን ይጽፋል።",
+    holdKeys: {
+      Fn: "fn (🌐)",
+      RightCommand: "የቀኝ ⌘",
+      RightOption: "የቀኝ ⌥",
+      RightControl: "የቀኝ ⌃",
+      RightShift: "የቀኝ ⇧",
+    },
+    holdOff: "ጠፍቷል",
+    shortcut: "አቋራጭ",
+    handsFree: "ለመጀመርና ለማቆም አቋራጭ",
+    toggleHint: "ለመጀመር ይጫኑት፣ ለማቆም እንደገና ይጫኑት።",
+    change: "ጠቅ አድርገው አዲስ አቋራጭ ይጫኑ",
+    pressKeys: "ቁልፎቹን ይጫኑ…",
+    recordHintMac: "⌘፣ ⌃ ወይም ⌥ ይዘው አንድ ቁልፍ ይጫኑ። Esc የድሮውን ያስቀራል።",
+    recordHintOther: "Ctrl፣ Alt ወይም የWindows ቁልፍ ይዘው አንድ ቁልፍ ይጫኑ። Esc የድሮውን ያስቀራል።",
+    needsModifierMac: "መደበኛ መጻፍ እንዳይስተጓጎል ⌘፣ ⌃ ወይም ⌥ ይጨምሩ (ወይም F ቁልፍ ይጠቀሙ)።",
+    needsModifierOther: "መደበኛ መጻፍ እንዳይስተጓጎል Ctrl፣ Alt ወይም የWindows ቁልፍ ይጨምሩ (ወይም F ቁልፍ ይጠቀሙ)።",
+    keepNotes: "እያንዳንዱን በድምፅ የተጻፈ ጽሑፍ እንደ የድምፅ ማስታወሻ አስቀምጥ",
+    needsPermission:
+      "ወደ ሌሎች መተግበሪያዎች ለመጻፍ Nota የAccessibility ፈቃድ ያስፈልገዋል። እስከዚያው ጽሑፉ እንዲለጥፉት ይቀዳልዎታል።",
+    holdNeedsPermission: "በሌሎች መተግበሪያዎች ውስጥ የያዙትን ቁልፍ ለማወቅና እዚያ ለመጻፍ Nota የAccessibility ፈቃድ ያስፈልገዋል።",
+    openPermission: "በAccessibility ቅንብሮች ውስጥ ፍቀድ",
+    fnTaken:
+      "macOS ራሱም የ🌐 fn ቁልፍን ይጠቀማል። በKeyboard ቅንብሮች ውስጥ “Press 🌐 key to” የሚለውን “Do Nothing” ያድርጉት፤ fnን ሲለቁ ቃላትዎ ብቻ ይጻፋሉ።",
+    openKeyboard: "የKeyboard ቅንብሮችን ክፈት",
+    needsTool:
+      "ወደ ሌሎች መተግበሪያዎች ለመጻፍ xdotool (X11)፣ ወይም wtype ወይም ydotool (Wayland) ይጫኑ። እስከዚያው ጽሑፉ እንዲለጥፉት ይቀዳልዎታል።",
+  },
+  pill: {
+    label: "በድምፅ መጻፍ",
+    starting: "በመጀመር ላይ…",
+    listening: "በማዳመጥ ላይ",
+    cancel: "በድምፅ መጻፉን ተው (Esc)",
+    transcribing: "ወደ ጽሑፍ በመቀየር ላይ…",
+    pasted: "ተለጥፏል",
+    copied: (keys: string) => `ተቀድቷል። ለመለጠፍ ${keys} ይጫኑ።`,
+    copiedPermission: (keys: string) => `ተቀድቷል፤ ${keys} ይጫኑ። Nota ራሱ እንዲለጥፍ የAccessibility ፈቃድ ያስፈልገዋል (ቅንብሮችን ይመልከቱ)።`,
+    copiedNoTool: (keys: string) => `ተቀድቷል፤ ${keys} ይጫኑ። Nota ራሱ እንዲለጥፍ xdotool፣ wtype ወይም ydotool ይጫኑ።`,
+    empty: "ምንም ቃል አልተሰማም። ወደ ማይክሮፎኑ ጠጋ ብለው እንደገና ይሞክሩ።",
+  },
   onboarding: {
     guide: "የማዋቀሪያ መመሪያ",
     stepsLabel: "ደረጃዎች",
@@ -414,6 +472,8 @@ export const am: Messages = {
       recordHint: " (ከማስታወሻ ዝርዝሩ በላይ ያለው ማይክሮፎን፣ ⌘⇧R)፦ የድምፅ ማስታወሻ፤ ሲያቆሙ ወደ ጽሑፍ ይቀየራል።",
       dictate: "በድምፅ ጻፍ",
       dictateHint: " (በማስታወሻ ውስጥ፣ ⌘⇧D)፦ ከእያንዳንዱ ቆም ማለት በኋላ ቃላቱ ጠቋሚው ባለበት ይታያሉ።",
+      anywhere: "በማንኛውም መተግበሪያ በድምፅ ጻፍ",
+      anywhereHint: " (በማንኛውም መተግበሪያ fn ይዘው፣ ወይም ⌘⇧Space ተጭነው)፦ ይናገሩ፣ ሲለቁት ጽሑፉ ጠቋሚዎ ባለበት ይጻፋል።",
     },
     writing: {
       intro: "Markdown ሲጽፉ ወዲያው ወደ ቅርጸት ይቀየራል፦",

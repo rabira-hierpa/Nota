@@ -53,6 +53,8 @@ interface NotesStore {
   setSearch: (search: string) => void;
   createNote: () => Promise<void>;
   createVoiceNote: (input: CreateVoiceNoteInput) => Promise<Result<Note>>;
+  /** A note main made itself (a dictation into another app, kept): it joins the list, nothing else moves. */
+  receiveNote: (note: Note) => void;
   /** Asks for a recording made elsewhere, to transcribe; null if the user cancelled. */
   pickRecording: () => Promise<Result<OpenedAudio | null>>;
   saveContent: (id: string, content: string, text: string) => Promise<Result<Note>>;
@@ -245,6 +247,11 @@ export const useNotesStore = create<NotesStore>()((set, get) => {
       await get().select(result.data.id);
       void get().transcribe(result.data.id);
       return result;
+    },
+
+    receiveNote: (note) => {
+      if (get().notes.some((known) => known.id === note.id)) return;
+      set((state) => ({ notes: [note, ...state.notes] }));
     },
 
     pickRecording: () => invokeDesktop((api) => api.openAudioFile()),

@@ -86,6 +86,33 @@ mid-dictation, `detach` sends the last words to `appendText` instead. Chromium's
 `--use-file-for-fake-audio-capture` yields only silence under Electron, so the
 e2e dictation test fakes `getUserMedia` in the page (`e2e/phrases-microphone.ts`).
 
+Dictation into any app (Wispr Flow style) is run by main's
+`SystemDictation` (`electron/lib/system-dictation.ts`): on macOS, holding a
+key (fn by default, or a right-hand modifier) listens until it is let go.
+Electron sees neither fn nor a key's release, so a small Swift program,
+`electron/native/key-listener.swift` (built universal into `dist-native/` by
+`scripts/build-key-listener.mjs` during `npm run build`, shipped as
+`resources/native/`, required by `after-pack.mjs`), prints `down`, `up` and
+`other` for that one key over stdout; `hold-key.ts` runs and restarts it. It
+needs the Accessibility access pasting needs. `fn-key.ts` reads macOS's own
+"Press 🌐 key to" setting, which Settings asks the user to set to Do Nothing.
+A global shortcut (`dictation-shortcuts.ts`, Electron `globalShortcut`; the
+only trigger on Windows and Linux; Escape too, only while it listens) toggles
+hands-free. Either way the pill comes up, a focusless always-on-top window
+(`dictation-pill.ts`, a macOS `panel`) showing the `/dictation` page. Its store
+(`stores/pill-store.ts`) records through `pcm-capture` and sends the whole WAV
+back (`submitDictation`); main transcribes it with the chosen model and
+punctuation, then pastes (`paste-text.ts`: save the clipboard, write, press
+paste, put it back unless it changed; the keystroke per platform in
+`paste-keys.ts`: a JXA CGEvent on macOS, which needs Accessibility, PowerShell
+SendKeys on Windows, xdotool, wtype or ydotool on Linux) or leaves the text
+copied and says why. Each hide also sends the pill "cancel": with background
+throttling off its page never learns it was hidden. Settings (on/off, the
+key to hold, the shortcut, keep as a voice note via `keep-dictation.ts`) live in
+`<data>/dictation.json` (`dictation-settings.ts`); the menu shows the shortcut
+with `registerAccelerator: false`. e2e sets `NOTA_PASTE=off` and clicks that
+menu item, since a test can't press a global shortcut (`e2e/dictation-pill.ts`).
+
 Design: ui-ux-pro-max's "Minimalism & Swiss" with its notes-app palette (warm
 ink on paper) and Bear's red accent; semantic colour tokens in
 `src/styles/globals.css` switch for dark mode (`data-theme`, or the system).

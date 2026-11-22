@@ -7,11 +7,11 @@
   "license": "MIT",
   "main": "dist-electron/main.js",
   "scripts": {
-    "dev": "concurrently -k -n next,main,app -c green,blue,magenta \"npm:dev:renderer\" \"npm:dev:main\" \"npm:dev:app\"",
+    "dev": "node scripts/build-key-listener.mjs && concurrently -k -n next,main,app -c green,blue,magenta \"npm:dev:renderer\" \"npm:dev:main\" \"npm:dev:app\"",
     "dev:renderer": "next dev -p 3123",
     "dev:main": "tsup --watch",
     "dev:app": "wait-on tcp:3123 file:dist-electron/main.js file:dist-electron/preload.js && cross-env ELECTRON_RENDERER_URL=http://localhost:3123 electron .",
-    "build": "next build && tsup",
+    "build": "next build && tsup && node scripts/build-key-listener.mjs",
     "start": "electron .",
     "package": "npm run check:speech-models && npm run build && electron-builder",
     "package:mac": "npm run check:speech-models && npm run build && electron-builder --mac",
@@ -160,6 +160,13 @@
         "NSMicrophoneUsageDescription": "Nota listens while you record or dictate, to turn your speech into Amharic text."
       },
       "extraResources": [
+        {
+          "from": "dist-native",
+          "to": "native",
+          "filter": [
+            "nota-key-listener"
+          ]
+        },
         {
           "from": "node_modules/onnxruntime-node/bin/napi-v6/darwin/${arch}",
           "to": "node_modules/onnxruntime-node/bin/napi-v6/darwin/${arch}",

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useEngineStore } from "@/features/notes/stores/engine-store";
 import { useNotesStore } from "@/features/notes/stores/notes-store";
 import { DESKTOP_ERRORS } from "@/lib/desktop";
+import { DEFAULT_SYSTEM_DICTATION } from "@shared/schemas/system-dictation";
 import type { DesktopApi } from "@shared/types/desktop-api";
 import type { Note } from "@shared/types/note";
 
@@ -36,6 +37,7 @@ const typed: Note = {
 
 function fakeDesktop(overrides: Partial<DesktopApi> = {}): DesktopApi {
   const ok = <T,>(data: T) => Promise.resolve({ success: true as const, data });
+  const dictationAccess = { paste: "ready", hold: "ready", fnKeyTaken: false } as const;
   return {
     listNotes: () => ok([]),
     createNote: (input) => ok({ ...typed, id: "7b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e", ...input }),
@@ -70,6 +72,14 @@ function fakeDesktop(overrides: Partial<DesktopApi> = {}): DesktopApi {
         { model: "buzzasr" as const, builtIn: false, kind: "online" as const },
       ]),
     prepareModel: () => ok(null),
+    getSystemDictation: () => ok({ settings: DEFAULT_SYSTEM_DICTATION, ...dictationAccess }),
+    setSystemDictation: (settings) => ok({ settings, ...dictationAccess }),
+    requestPastePermission: () => ok(null),
+    openKeyboardSettings: () => ok(null),
+    pauseDictationShortcut: () => ok(null),
+    submitDictation: () => ok({ kind: "pasted" as const }),
+    abandonDictation: () => ok(null),
+    cancelDictation: () => ok(null),
     ...overrides,
   };
 }

@@ -84,7 +84,8 @@ export function useCommands(): void {
         setZen(false);
         return;
       }
-      const binding = KEYMAP.find((candidate) => matchesAccelerator(event, candidate.accelerator, mac));
+      // A global shortcut never reaches the page: the system hands it to main.
+      const binding = KEYMAP.find((candidate) => !candidate.global && matchesAccelerator(event, candidate.accelerator, mac));
       // Keys kept off the menu clash with text editing (⌘⌫), so they work only outside text.
       if (!binding || (!binding.inMenu && isTyping(event.target))) return;
       event.preventDefault();

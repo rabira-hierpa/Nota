@@ -34,6 +34,13 @@
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-warn-ink: var(--warn-ink);
+  /* The dictation pill floats over other apps, so it is dark in either theme. */
+  --color-pill: var(--pill);
+  --color-pill-ink: var(--pill-ink);
+  --color-pill-muted: var(--pill-muted);
+  --color-pill-line: var(--pill-line);
+  --color-pill-accent: var(--pill-accent);
+  --color-pill-warn: var(--pill-warn);
 }
 
 :root {
@@ -64,6 +71,13 @@
   --warn: #a16207;
   --warn-soft: #fdf3d3;
   --warn-ink: #713f12;
+  --pill: #18221b;
+  /* 15:1 on the pill; the muted grey 7:1. */
+  --pill-ink: #f2f5f1;
+  --pill-muted: #a9b6ac;
+  --pill-line: rgb(255 255 255 / 0.1);
+  --pill-accent: #6fd394;
+  --pill-warn: #f3c94b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -132,6 +146,12 @@ body {
 
 ::selection {
   background: var(--accent-soft);
+}
+
+/* The dictation pill's window is see-through around the pill. */
+:root:has([data-dictation-pill]),
+:root:has([data-dictation-pill]) body {
+  background: transparent;
 }
 
 /* The window has no title bar on macOS: these strips move it. */

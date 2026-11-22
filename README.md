@@ -40,6 +40,15 @@ on your computer. Nothing needs the internet, and nothing leaves your computer.
   ogg, opus, flac and webm, up to 30 minutes.
 - **Live dictation.** Speak into the open note; the text appears at the cursor
   after each pause while you keep talking.
+- **Dictate in any app.** Hold fn in Mail, a browser or any other app, speak,
+  and let go: Nota transcribes it all on your computer, full stops and question
+  marks included, and types it where your cursor is. For longer dictation,
+  press ⌘⇧Space to start and again to stop (Ctrl+Shift+Space on Windows and
+  Linux, where only the shortcut works). A small pill shows it listening;
+  Escape or a click cancels. Pick the key to hold (fn or a right-hand ⌘, ⌥, ⌃
+  or ⇧), change the shortcut, or keep each dictation as a voice note, in
+  Settings. On Android, the phone app's floating mic does the same: tap or
+  hold it beside any text box ([mobile/README.md](mobile/README.md)).
 - **Summarize & organize** (✦ above a note): its key sentences, a long
   transcript cut into paragraphs where the topic changes, and tags that file
   it with notes like it. Worked out on your computer, with no model and no
@@ -230,6 +239,7 @@ To run the production build: `npm run build && npm start`.
 | Record a voice note | The microphone above the note list, or ⌘⇧R; again to stop |
 | Transcribe a recording | The waveform above the note list, or ⌘⇧O; or drop the file on the list |
 | Dictate | **Dictate** in the note, or ⌘⇧D; text appears after each pause |
+| Dictate in another app | Hold fn there, speak, let go; or ⌘⇧Space to start and again to stop; Escape cancels |
 | Summarize, split, tag | ✦ above the note |
 | Dates and counts | Click the word count above the note, or ⌘⇧I; pick the calendar in Settings → Dates |
 | More room | ⌘⌥S folds the sidebar away and back |
@@ -240,6 +250,36 @@ To run the production build: `npm run build && npm start`.
 
 Locked notes use one app password. **There is no recovery**: without the
 password, nobody can open a locked note, including you.
+
+### Dictating into other apps
+
+Nota types the text by pasting it: it puts the text on the clipboard, presses
+paste in the app in front, and a moment later puts back what the clipboard
+held before (unless you copied something else meanwhile). Pressing paste needs:
+
+- **macOS:** Accessibility access, which also lets Nota notice the key you
+  hold in other apps. Settings → Dictate in any app has a button that opens
+  System Settings → Privacy & Security → Accessibility; turn Nota on there.
+  (Run from source, macOS asks about the terminal or Electron instead. A Mac
+  build is ad-hoc signed, so after installing a new one you may need to
+  remove Nota from that list and add it again.)
+- **Windows:** nothing; Nota presses Ctrl+V through PowerShell.
+- **Linux:** `xdotool` on X11; `wtype`, or `ydotool` with its daemon running,
+  on Wayland. On Wayland the shortcut goes through the desktop's
+  GlobalShortcuts portal (KDE, GNOME 48 or later), which may ask you to
+  confirm it.
+
+Until then, the text is left on the clipboard and the pill says to press
+⌘V (Ctrl+V). One dictation can last up to 10 minutes.
+
+macOS acts on the 🌐 fn key too: unless System Settings → Keyboard → "Press 🌐
+key to" is "Do Nothing", letting go of fn also shows the emoji picker, switches
+the input source or starts Apple's dictation. Settings says so, with a button
+to that page; or pick a right-hand modifier to hold instead. Holding a key
+works on macOS only, through a small Swift program that ships with Nota
+([`electron/native/key-listener.swift`](electron/native/key-listener.swift)):
+it reports only when that key goes down and up, never what you type. Windows
+and Linux never see fn, so there the shortcut starts and stops dictation.
 
 ## Privacy and data
 
@@ -285,6 +325,7 @@ Optional, for development (environment variables, or a `.env` file; see
 | `HOHE_MODEL_DIR`, `BUZZASR_MODEL_DIR` | Model folders (default: in the data folder) |
 | `STT_ENGINE=voicestudio` | Use VoiceStudio's speech API instead of the local models |
 | `VOICESTUDIO_URL`, `OMNIVOICE_API_KEY` | Where VoiceStudio is, and its key if remote |
+| `NOTA_PASTE=off` | Leave dictated text on the clipboard instead of pasting it (e2e tests) |
 
 ## Build a release
 
@@ -309,7 +350,9 @@ npm run package:linux   # AppImage and tar.gz, x86-64 and ARM64
 ```
 
 Mac builds are ad-hoc signed (not notarised); Windows builds are unsigned.
-All three can be built on a Mac.
+All three can be built on a Mac. A Mac build also needs Xcode's command line
+tools (`xcode-select --install`): `npm run build` compiles the key listener
+that hold-to-talk uses, and packaging stops without it.
 
 ## Development
 

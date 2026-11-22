@@ -12,6 +12,8 @@ interface MicrophoneStore {
   recording: boolean;
   /** Re-reads the connected inputs (on mount and whenever devices change). */
   refresh: () => Promise<void>;
+  /** Refreshes, re-reading the saved choice: another window (Settings) may have changed it. */
+  sync: () => Promise<void>;
   select: (id: string) => void;
   setRecording: (recording: boolean) => void;
 }
@@ -32,6 +34,11 @@ export const useMicrophoneStore = create<MicrophoneStore>()((set, get) => ({
     }
     const microphones = toMicrophones(devices);
     set({ microphones, selectedId: chooseMicrophone(microphones, get().selectedId ?? readPreference(STORAGE_KEY)) });
+  },
+
+  sync: async () => {
+    set({ selectedId: null });
+    await get().refresh();
   },
 
   select: (id) => {

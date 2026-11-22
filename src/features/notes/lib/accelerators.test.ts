@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAccelerator, matchesAccelerator } from "@/features/notes/lib/accelerators";
+import { acceleratorFromPress, formatAccelerator, matchesAccelerator } from "@/features/notes/lib/accelerators";
 import type { KeyPress } from "@/features/notes/lib/accelerators";
 import { KEYMAP } from "@shared/keymap";
 
@@ -28,6 +28,28 @@ describe("matchesAccelerator", () => {
     // ⌥ changes the typed character on a Mac, not the key code.
     expect(matchesAccelerator(press("KeyL", { metaKey: true, altKey: true }), "CmdOrCtrl+Alt+L", true)).toBe(true);
     expect(matchesAccelerator(press("Slash", { metaKey: true }), "CmdOrCtrl+/", true)).toBe(true);
+  });
+});
+
+describe("acceleratorFromPress", () => {
+  it("spells ⌘ on a Mac, and Ctrl elsewhere, as CmdOrCtrl", () => {
+    expect(acceleratorFromPress(press("Space", { metaKey: true, shiftKey: true }), true)).toBe("CmdOrCtrl+Shift+Space");
+    expect(acceleratorFromPress(press("KeyD", { ctrlKey: true, altKey: true }), false)).toBe("CmdOrCtrl+Alt+D");
+  });
+
+  it("keeps the Mac's Control, and the Windows key, apart", () => {
+    expect(acceleratorFromPress(press("KeyD", { ctrlKey: true, altKey: true }), true)).toBe("Ctrl+Alt+D");
+    expect(acceleratorFromPress(press("Digit1", { metaKey: true }), false)).toBe("Super+1");
+  });
+
+  it("names punctuation and function keys by their key, whatever ⌥ types", () => {
+    expect(acceleratorFromPress(press("Period", { metaKey: true, altKey: true }), true)).toBe("CmdOrCtrl+Alt+.");
+    expect(acceleratorFromPress(press("F5"), true)).toBe("F5");
+  });
+
+  it("waits while only modifiers are down, and refuses keys a shortcut can't use", () => {
+    expect(acceleratorFromPress(press("ShiftLeft", { shiftKey: true }), true)).toBeNull();
+    expect(acceleratorFromPress(press("ArrowUp", { metaKey: true }), true)).toBeNull();
   });
 });
 

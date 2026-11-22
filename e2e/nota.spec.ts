@@ -3,6 +3,15 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { _electron as electron, expect, test } from "@playwright/test";
 import type { ElectronApplication, Locator, Page } from "@playwright/test";
+import {
+  clipboardText,
+  escapeTaken,
+  pillPage,
+  pillWindow,
+  pressDictationShortcut,
+  restoreClipboard,
+  saveClipboard,
+} from "./dictation-pill";
 import { startFakeVoiceStudio } from "./fake-voice-studio";
 import { speakInPhrases } from "./phrases-microphone";
 import { silentWav, toneWav } from "./silent-wav";
@@ -258,6 +267,73 @@ test("dictates into the open note: text appears after each pause while still spe
   await page.waitForTimeout(500);
   expect(engine.requests).toHaveLength(clipRequests);
   await expect(page.getByRole("button", { name: "Play" })).toBeEnabled();
+  await app.close();
+  await engine.close();
+});
+
+test("dictates into any app: the pill listens without taking focus, leaves the words to paste, and can keep them", async () => {
+  const engine = await startFakeVoiceStudio(AMHARIC_TRANSCRIPT);
+  // NOTA_PASTE=off: the text stays on the clipboard instead of being pasted into whatever app is in front.
+  const { app, page } = await launch(engine.url, { env: { NOTA_PASTE: "off" } });
+  await saveClipboard(app);
+  try {
+    await expect(page.getByText("No notes yet.")).toBeVisible();
+    const pill = await pillPage(app);
+    await pill.evaluate(speakInPhrases, { phraseSeconds: 30, pauseSeconds: 1 });
+    const status = pill.getByRole("status");
+
+    // The shortcut starts it: the pill floats up without taking focus, and Escape is taken while it listens.
+    await pressDictationShortcut(app);
+    await expect(status).toHaveText("Listening");
+    expect(await pillWindow(app)).toEqual({ visible: true, focused: false });
+    expect(await escapeTaken(app)).toBe(true);
+    await pill.waitForTimeout(RECORD_MS);
+
+    // Pressed again, it transcribes the whole recording; with nothing to paste into, the text is left to paste.
+    await pressDictationShortcut(app);
+    await expect(status).toHaveText(/^Copied\. Press (⌘V|Ctrl\+V) to paste it\.$/);
+    await pill.screenshot({ path: "test-results/16-dictation-pill.png" });
+    expect(engine.requests).toHaveLength(1);
+    expect(engine.requests[0]).toMatch(/filename="system-dictation\.wav"/);
+    expect(await clipboardText(app)).toBe(AMHARIC_TRANSCRIPT);
+    expect(await escapeTaken(app)).toBe(false);
+    // Nothing is kept unless asked.
+    await expect(page.getByText("No notes yet.")).toBeVisible();
+
+    // A click on the pill cancels: it hides and nothing is transcribed.
+    await pressDictationShortcut(app);
+    await expect(status).toHaveText("Listening");
+    await pill.getByRole("button", { name: /Cancel dictation/ }).click();
+    await expect.poll(() => pillWindow(app)).toEqual({ visible: false, focused: false });
+    expect(await escapeTaken(app)).toBe(false);
+    expect(engine.requests).toHaveLength(1);
+
+    // Asked to, Nota also keeps each dictation as a voice note.
+    await page.getByRole("button", { name: "Settings" }).click();
+    if (process.platform === "darwin") {
+      // On a Mac, holding fn dictates too, and the key is the user's to choose.
+      const holdKey = page.getByLabel("Hold to talk");
+      await expect(holdKey).toHaveValue("Fn");
+      await holdKey.selectOption("RightOption");
+      await expect(holdKey).toHaveValue("RightOption");
+      await expect(page.getByText(/Nota needs Accessibility access/)).toBeVisible();
+    }
+    await page.getByLabel("Keep each dictation as a voice note").check();
+    await expect(page.getByLabel("Keep each dictation as a voice note")).toBeChecked();
+    await page.keyboard.press("Escape");
+    await pressDictationShortcut(app);
+    await expect(status).toHaveText("Listening");
+    await pill.waitForTimeout(RECORD_MS);
+    await pressDictationShortcut(app);
+    await expect(status).toHaveText(/^Copied/);
+    await expect(noteList(page).getByRole("button")).toHaveText([/^ሰላም ዓለም/]);
+    await noteList(page).getByRole("button").click();
+    await expect(editor(page)).toHaveText(AMHARIC_TRANSCRIPT);
+    await expect(page.getByRole("button", { name: "Play" })).toBeEnabled();
+    expect(engine.requests).toHaveLength(2);
+  } finally {
+    await restoreClipboard(app);
+  }
   await app.close();
   await engine.close();
 });

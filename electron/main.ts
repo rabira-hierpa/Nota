@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { app, BrowserWindow, dialog, Menu, nativeTheme, powerMonitor, session, utilityProcess } from "electron";
+import { app, BrowserWindow, dialog, globalShortcut, Menu, nativeTheme, powerMonitor, session, utilityProcess } from "electron";
 import { createDesktopHandlers } from "@main/ipc/desktop-handlers";
 import type { PickAudioFile, SaveExport } from "@main/ipc/desktop-handlers";
 import { registerIpc } from "@main/ipc/register-ipc";
@@ -11,20 +11,29 @@ import { buildAppMenu } from "@main/lib/app-menu";
 import { APP_ORIGIN, registerAppSchemePrivileges, serveStaticExport } from "@main/lib/app-protocol";
 import { readAvailableModels, readLocalModelConfig, readVoiceStudioConfig } from "@main/lib/config";
 import { resolveDataFolder } from "@main/lib/data-folder";
+import { DictationPillWindow } from "@main/lib/dictation-pill";
+import { DictationSettings } from "@main/lib/dictation-settings";
+import { DictationShortcuts } from "@main/lib/dictation-shortcuts";
 import { safeFileName } from "@main/lib/file-name";
+import { HoldKeyListener, spawnKeyListener } from "@main/lib/hold-key";
+import type { StartListener } from "@main/lib/hold-key";
+import { keepDictation } from "@main/lib/keep-dictation";
 import { importLegacyRecordings } from "@main/lib/legacy-recordings";
+import { fnKeyTaken, openKeyboardSettings } from "@main/lib/mac-keyboard";
 import { ModelSetup } from "@main/lib/model-setup";
 import { Onboarding } from "@main/lib/onboarding";
 import { NoteVault } from "@main/lib/note-vault";
 import { NotesRepo } from "@main/lib/notes-repo";
 import { allowMicrophoneOnly } from "@main/lib/permissions";
+import { SystemDictation } from "@main/lib/system-dictation";
+import { pasteAccess, pasteIntoFrontApp, requestPastePermission } from "@main/lib/system-paste";
 import type { TranscriptionEngine } from "@main/lib/transcription-engine";
 import { isTrustedUrl, originOf } from "@main/lib/trusted-origin";
 import { VoiceStudioClient } from "@main/lib/voice-studio";
 import { BuiltInHoheEngine, parseWorkerReply } from "@main/speech/built-in-hohe-engine";
 import type { SpeechWorker } from "@main/speech/built-in-hohe-engine";
 import { findBuiltInSpeech } from "@main/speech/built-in-speech";
-import { COMMAND_CHANNEL, SETUP_CHANNEL } from "@shared/ipc-channels";
+import { COMMAND_CHANNEL, NOTE_ADDED_CHANNEL, SETUP_CHANNEL } from "@shared/ipc-channels";
 import type { CommandId } from "@shared/keymap";
 import { IMPORT_AUDIO_EXTENSIONS } from "@shared/schemas/note";
 import type { ModelId } from "@shared/types/engine";
@@ -46,6 +55,8 @@ const EXPORT_FILTERS: Record<ExportFormat, { name: string; extensions: string[] 
 };
 
 let mainWindow: BrowserWindow | null = null;
+/** Dictation into other apps; the menu item reaches it here. Made once the app is ready. */
+let systemDictation: SystemDictation | null = null;
 
 // Lets e2e tests (and anyone keeping test data apart) use a throwaway
 // profile, or a throwaway parent folder to exercise the move from the old name.
@@ -59,9 +70,24 @@ if (!app.isPackaged) {
 
 registerAppSchemePrivileges();
 
+// Wayland gives global shortcuts only through the desktop portal.
+if (process.platform === "linux") app.commandLine.appendSwitch("enable-features", "GlobalShortcutsPortal");
+
+/** A page of the renderer: the dev server's, or the static export's over app://. */
+function rendererUrl(route: string): string {
+  return new URL(route, devRendererUrl ?? APP_ORIGIN).toString();
+}
+
 /** Where the files that ship beside the app live: resources/ when packaged, the repo in development. */
 function bundled(packagedDir: string, repoDir: string): string {
   return app.isPackaged ? path.join(process.resourcesPath, packagedDir) : path.join(app.getAppPath(), repoDir);
+}
+
+/** Nota's key listener, for holding a key to dictate: macOS only, and only where the build made it. */
+function keyListener(): StartListener | null {
+  if (process.platform !== "darwin") return null;
+  const binary = path.join(bundled("native", "dist-native"), "nota-key-listener");
+  return existsSync(binary) ? spawnKeyListener(binary) : null;
 }
 
 /** The built-in models run in a utility process of their own (electron/speech/speech-worker.ts). */
@@ -100,8 +126,12 @@ function createEngine(model: ModelId): TranscriptionEngine {
   return new AmharicModelEngine(readLocalModelConfig(model, { userData: app.getPath("userData"), helperDir }));
 }
 
-/** Runs a command in the renderer: from the menu, or when the Mac locks or sleeps. */
+/** Runs a command in the renderer: from the menu, or when the Mac locks or sleeps. Dictating into any app is main's own. */
 function sendCommand(command: CommandId): void {
+  if (command === "dictateAnywhere") {
+    systemDictation?.toggle();
+    return;
+  }
   const target = BrowserWindow.getFocusedWindow() ?? mainWindow;
   target?.webContents.send(COMMAND_CHANNEL, command);
 }
@@ -136,7 +166,8 @@ const pickAudioFile: PickAudioFile = async () => {
   return result.canceled ? null : (result.filePaths[0] ?? null);
 };
 
-function createWindow(): void {
+/** The main window; `onLoaded` runs once its page has loaded. */
+function createWindow(onLoaded: () => void): void {
   const window = new BrowserWindow({
     width: 1120,
     height: 740,
@@ -161,14 +192,17 @@ function createWindow(): void {
   mainWindow = window;
   window.on("closed", () => {
     if (mainWindow === window) mainWindow = null;
+    // The hidden dictation pill would keep the app alive with no window to show. A Mac app stays in the Dock.
+    if (process.platform !== "darwin") app.quit();
   });
   window.once("ready-to-show", () => window.show());
+  window.webContents.once("did-finish-load", onLoaded);
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event, url) => {
     if (!isTrustedUrl(url, trustedOrigin)) event.preventDefault();
   });
 
-  window.loadURL(devRendererUrl ?? `${APP_ORIGIN}/`).catch((error: Error) => {
+  window.loadURL(rendererUrl("/")).catch((error: Error) => {
     console.error("[main] failed to load the renderer:", error.message);
   });
 }
@@ -210,13 +244,92 @@ app
       process.env.NOTA_ONBOARDING === "off",
     );
     // The menu starts in English and follows the language the renderer reports (Settings → Language).
-    const applyMenu = (locale: Locale) =>
-      Menu.setApplicationMenu(buildAppMenu(sendCommand, { development: !app.isPackaged, locale }));
+    let locale: Locale = "en";
+    const pill = new DictationPillWindow({
+      url: rendererUrl("/dictation"),
+      preload: path.join(__dirname, "preload.js"),
+      trustedOrigin,
+    });
+    const dictation = new SystemDictation({
+      pill,
+      setCancelKey: (active) => shortcuts.setCancelKey(active),
+      paste: pasteIntoFrontApp,
+      keepAsNotes: () => dictationSettings.get().keepAsNotes,
+      keep: async (spoken) => {
+        const note = await keepDictation(repo, spoken);
+        mainWindow?.webContents.send(NOTE_ADDED_CHANNEL, note);
+      },
+    });
+    const shortcuts = new DictationShortcuts(globalShortcut, {
+      toggle: () => dictation.toggle(),
+      cancel: () => dictation.cancel(),
+    });
+    const holdKey = new HoldKeyListener(keyListener(), {
+      down: () => dictation.holdDown(),
+      up: () => dictation.holdUp(),
+      interrupted: () => dictation.holdInterrupted(),
+    });
+    const applyMenu = () => {
+      const { enabled, accelerator } = dictationSettings.get();
+      const menu = buildAppMenu(sendCommand, {
+        development: !app.isPackaged,
+        locale,
+        dictationAccelerator: enabled ? accelerator : null,
+      });
+      Menu.setApplicationMenu(menu);
+    };
+    // The pill loads only after the main window's page: it starts faster, and stays the
+    // first page an e2e test sees (Playwright doesn't promise the order pages appear in).
+    let mainLoaded = false;
+    const preparePill = () => {
+      if (mainLoaded && dictationSettings.get().enabled) pill.prepare();
+    };
+    const dictationSettings = new DictationSettings(
+      path.join(userData, "dictation.json"),
+      (accelerator) => shortcuts.use(accelerator),
+      ({ enabled, holdKey: key }) => {
+        applyMenu();
+        preparePill();
+        holdKey.watch(enabled ? key : null);
+      },
+    );
+    systemDictation = dictation;
+    app.on("will-quit", () => {
+      dictation.dispose();
+      holdKey.dispose();
+      shortcuts.dispose();
+      globalShortcut.unregisterAll();
+    });
     registerIpc(
-      createDesktopHandlers({ repo, engines, vault, saveExport, pickAudioFile, setup, onboarding, onLocale: applyMenu }),
+      createDesktopHandlers({
+        repo,
+        engines,
+        vault,
+        saveExport,
+        pickAudioFile,
+        setup,
+        onboarding,
+        onLocale: (chosen) => {
+          locale = chosen;
+          applyMenu();
+        },
+        systemDictation: {
+          settings: () => dictationSettings.get(),
+          updateSettings: (settings) => dictationSettings.update(settings),
+          pasteAccess,
+          holdAccess: () => holdKey.status,
+          fnKeyTaken,
+          requestPastePermission,
+          openKeyboardSettings,
+          pauseShortcut: (paused) => shortcuts.pause(paused),
+          submit: (spoken, transcribe) => dictation.submit(spoken, transcribe),
+          abandon: (showing) => dictation.abandon(showing),
+          cancel: () => dictation.cancel(),
+        },
+      }),
       trustedOrigin,
     );
-    applyMenu("en");
+    applyMenu();
     // Locked notes close when the Mac locks or sleeps, as in Bear.
     const lockAll = () => {
       vault.lock();
@@ -225,9 +338,14 @@ app
     powerMonitor.on("lock-screen", lockAll);
     powerMonitor.on("suspend", lockAll);
 
-    createWindow();
+    createWindow(() => {
+      mainLoaded = true;
+      preparePill();
+    });
+    await dictationSettings.load();
     app.on("activate", () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+      // The hidden pill counts as a window: look for the main one.
+      if (!mainWindow) createWindow(preparePill);
     });
   })
   .catch((error: Error) => {

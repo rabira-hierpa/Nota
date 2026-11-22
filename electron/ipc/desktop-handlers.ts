@@ -6,10 +6,17 @@ import { PasswordExistsError, VaultLockedError, WrongPasswordError } from "@main
 import type { NoteVault } from "@main/lib/note-vault";
 import type { ModelSetup } from "@main/lib/model-setup";
 import type { Onboarding } from "@main/lib/onboarding";
+import type { Dictation } from "@main/lib/system-dictation";
 import type { TranscriptionEngine } from "@main/lib/transcription-engine";
-import { HANDLER_ERRORS } from "@shared/messages";
+import { DICTATION_ERRORS, HANDLER_ERRORS } from "@shared/messages";
 import { localModelIdSchema, modelIdSchema } from "@shared/schemas/engine";
 import { setLocaleInputSchema } from "@shared/schemas/locale";
+import {
+  abandonDictationInputSchema,
+  pauseDictationShortcutInputSchema,
+  submitDictationInputSchema,
+  systemDictationSettingsSchema,
+} from "@shared/schemas/system-dictation";
 import {
   attachAudioInputSchema,
   createNoteInputSchema,
@@ -32,6 +39,13 @@ import type { ModelId } from "@shared/types/engine";
 import type { Locale } from "@shared/types/locale";
 import type { ExportNoteInput, Note, TranscribeInput } from "@shared/types/note";
 import type { Result } from "@shared/types/result";
+import type {
+  DictationOutcome,
+  HoldAccess,
+  PasteAccess,
+  SystemDictationSettings,
+  SystemDictationStatus,
+} from "@shared/types/system-dictation";
 import type { z } from "zod";
 
 export { HANDLER_ERRORS };
@@ -46,6 +60,24 @@ export type SaveExport = (input: ExportNoteInput) => Promise<boolean>;
 export type PickAudioFile = () => Promise<string | null>;
 
 class ImportTooLargeError extends Error {}
+class ShortcutTakenError extends Error {}
+
+/** Dictation into other apps, as the handlers drive it (main.ts puts it together). */
+export interface SystemDictationControls {
+  settings(): SystemDictationSettings;
+  /** False when another app holds the new shortcut; nothing changes then. */
+  updateSettings(settings: SystemDictationSettings): Promise<boolean>;
+  pasteAccess(): PasteAccess;
+  holdAccess(): HoldAccess;
+  /** macOS: whether the 🌐 fn key also does something of the system's (emoji, input source). */
+  fnKeyTaken(): Promise<boolean>;
+  requestPastePermission(): Promise<void>;
+  openKeyboardSettings(): Promise<void>;
+  pauseShortcut(paused: boolean): void;
+  submit(dictation: Omit<Dictation, "text">, transcribe: () => Promise<Result<string>>): Promise<Result<DictationOutcome>>;
+  abandon(showing: boolean): void;
+  cancel(): void;
+}
 
 export interface HandlerDeps {
   repo: NotesRepo;
@@ -57,10 +89,12 @@ export interface HandlerDeps {
   onboarding: Onboarding;
   /** The interface's language changed: rebuild what main draws (the menu bar) in it. */
   onLocale: (locale: Locale) => void;
+  systemDictation: SystemDictationControls;
 }
 
 const MAX_STORED_ERROR_LENGTH = 500;
 const CLIP_FILE_NAME = "dictation.wav";
+const SYSTEM_DICTATION_FILE_NAME = "system-dictation.wav";
 
 /**
  * The main-process side of `window.desktop`. Arguments are typed by the
@@ -75,6 +109,7 @@ export function createDesktopHandlers({
   setup,
   onboarding,
   onLocale,
+  systemDictation,
 }: HandlerDeps): DesktopApi {
   /** The engine about to run; the others let go of their memory while idle. */
   function engineFor(model: ModelId): TranscriptionEngine | null {
@@ -94,6 +129,30 @@ export function createDesktopHandlers({
     return result.success
       ? repo.setTranscription(id, { status: "done", transcribedAt: new Date().toISOString(), model }, result.data)
       : repo.setTranscription(id, { status: "error", message: result.error.slice(0, MAX_STORED_ERROR_LENGTH) });
+  }
+
+  async function dictationStatus(): Promise<SystemDictationStatus> {
+    return {
+      settings: systemDictation.settings(),
+      paste: systemDictation.pasteAccess(),
+      hold: systemDictation.holdAccess(),
+      fnKeyTaken: await systemDictation.fnKeyTaken(),
+    };
+  }
+
+  /** The pill's recording, transcribed whole so it gets sentence ends, like a recording. */
+  function submitDictation(input: z.input<typeof submitDictationInputSchema>): Promise<Result<DictationOutcome>> {
+    const parsed = submitDictationInputSchema.safeParse(input);
+    const engine = parsed.success ? engineFor(parsed.data.model) : null;
+    if (!parsed.success || !engine) {
+      // The pill shows why; keep it up while it does.
+      systemDictation.abandon(true);
+      return parsed.success ? unavailable() : invalid();
+    }
+    const { audio, model } = parsed.data;
+    return systemDictation.submit({ audio, model }, () =>
+      engine.transcribe(audio, SYSTEM_DICTATION_FILE_NAME, { punctuate: true }),
+    );
   }
 
   return {
@@ -186,6 +245,38 @@ export function createDesktopHandlers({
       setup.cancel();
       return Promise.resolve({ success: true, data: null });
     },
+    getSystemDictation: () => attempt(dictationStatus),
+    setSystemDictation: (input) =>
+      withValid(systemDictationSettingsSchema, input, async (valid) => {
+        if (!(await systemDictation.updateSettings(valid))) throw new ShortcutTakenError();
+        return dictationStatus();
+      }),
+    requestPastePermission: () =>
+      attempt(async () => {
+        await systemDictation.requestPastePermission();
+        return null;
+      }),
+    openKeyboardSettings: () =>
+      attempt(async () => {
+        await systemDictation.openKeyboardSettings();
+        return null;
+      }),
+    pauseDictationShortcut: (input) =>
+      withValid(pauseDictationShortcutInputSchema, input, async ({ paused }) => {
+        systemDictation.pauseShortcut(paused);
+        return null;
+      }),
+    submitDictation,
+    abandonDictation: (input) =>
+      withValid(abandonDictationInputSchema, input, async ({ showing }) => {
+        systemDictation.abandon(showing);
+        return null;
+      }),
+    cancelDictation: () =>
+      attempt(async () => {
+        systemDictation.cancel();
+        return null;
+      }),
     getOnboarding: () => attempt(async () => ({ show: await onboarding.shouldShow() })),
     completeOnboarding: () =>
       attempt(async () => {
@@ -222,6 +313,7 @@ function knownError(error: Error): string | null {
   if (error instanceof VaultLockedError) return HANDLER_ERRORS.locked;
   if (error instanceof WrongPasswordError) return HANDLER_ERRORS.wrongPassword;
   if (error instanceof ImportTooLargeError) return HANDLER_ERRORS.tooLarge;
+  if (error instanceof ShortcutTakenError) return DICTATION_ERRORS.shortcutTaken;
   return null;
 }
 

@@ -8,20 +8,28 @@ import type { Locale } from "@shared/types/locale";
 /** Settings sits in the app menu on a Mac (in File elsewhere), not in View with the rest of its group. */
 const SETTINGS: CommandId = "openSettings";
 
-function menuItem(binding: KeyBinding, send: (command: CommandId) => void, locale: Locale): MenuItemConstructorOptions {
-  return { label: commandLabel(binding, locale), accelerator: binding.accelerator, click: () => send(binding.command) };
-}
-
-function commandItems(groups: KeyGroup[], send: (command: CommandId) => void, locale: Locale): MenuItemConstructorOptions[] {
-  return KEYMAP.filter((binding) => binding.inMenu && groups.includes(binding.group) && binding.command !== SETTINGS).map(
-    (binding) => menuItem(binding, send, locale),
-  );
-}
-
 interface MenuOptions {
   development: boolean;
   /** The interface's language, chosen in Settings. */
   locale: Locale;
+  /** The shortcut for dictating into any app, or null while that is turned off. */
+  dictationAccelerator: string | null;
+}
+
+type MenuContext = Pick<MenuOptions, "locale" | "dictationAccelerator">;
+
+function menuItem(binding: KeyBinding, send: (command: CommandId) => void, context: MenuContext): MenuItemConstructorOptions {
+  const item = { label: commandLabel(binding, context.locale), click: () => send(binding.command) };
+  if (!binding.global) return { ...item, accelerator: binding.accelerator };
+  // A global shortcut is the system's (globalShortcut): the menu only shows it.
+  const accelerator = context.dictationAccelerator;
+  return accelerator ? { ...item, accelerator, registerAccelerator: false } : { ...item, visible: false };
+}
+
+function commandItems(groups: KeyGroup[], send: (command: CommandId) => void, context: MenuContext): MenuItemConstructorOptions[] {
+  return KEYMAP.filter((binding) => binding.inMenu && groups.includes(binding.group) && binding.command !== SETTINGS).map(
+    (binding) => menuItem(binding, send, context),
+  );
 }
 
 /**
@@ -30,10 +38,10 @@ interface MenuOptions {
  * an item sends its command to the renderer. Standard Edit items keep text
  * editing (copy, paste, undo) working. Rebuilt when the language changes.
  */
-export function buildAppMenu(send: (command: CommandId) => void, { development, locale }: MenuOptions): Menu {
+export function buildAppMenu(send: (command: CommandId) => void, { development, ...context }: MenuOptions): Menu {
   const isMac = process.platform === "darwin";
-  const words = MENU_LABELS[locale];
-  const settings = KEYMAP.filter((binding) => binding.command === SETTINGS).map((binding) => menuItem(binding, send, locale));
+  const words = MENU_LABELS[context.locale];
+  const settings = KEYMAP.filter((binding) => binding.command === SETTINGS).map((binding) => menuItem(binding, send, context));
 
   const template: MenuItemConstructorOptions[] = [
     ...(isMac
@@ -57,9 +65,9 @@ export function buildAppMenu(send: (command: CommandId) => void, { development, 
     {
       label: words.file,
       submenu: [
-        ...commandItems(["Notes"], send, locale),
+        ...commandItems(["Notes"], send, context),
         { type: "separator" },
-        ...commandItems(["Voice"], send, locale),
+        ...commandItems(["Voice"], send, context),
         ...(isMac ? [] : [{ type: "separator" as const }, ...settings, { role: "quit" as const, label: words.quit }]),
       ],
     },
@@ -76,11 +84,11 @@ export function buildAppMenu(send: (command: CommandId) => void, { development, 
         { role: "selectAll", label: words.selectAll },
       ],
     },
-    { label: words.note, submenu: commandItems(["Note"], send, locale) },
+    { label: words.note, submenu: commandItems(["Note"], send, context) },
     {
       label: words.view,
       submenu: [
-        ...commandItems(["View"], send, locale),
+        ...commandItems(["View"], send, context),
         { type: "separator" },
         { role: "togglefullscreen", label: words.toggleFullScreen },
         ...(development
