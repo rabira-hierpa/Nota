@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Nota beta download</title>
+<style>
+  :root {
+    --paper: #fbf9f4;
+    --ink: #1f1d18;
+    --muted: #6a665c;
+    --line: #e2ddd0;
+    --green: #1d6b43;
+    --gold: #b8860b;
+    --code: #f0ece1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #181713;
+      --ink: #ede9de;
+      --muted: #a39e90;
+      --line: #35322a;
+      --green: #6cc596;
+      --gold: #e0b24a;
+      --code: #25231d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem 1rem 4rem;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 42rem; margin: 0 auto; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 2.25rem 0 .5rem; }
+  p, ul { margin: .5rem 0; }
+  .lede { color: var(--muted); margin-bottom: 1.5rem; }
+  .badge { display: inline-block; padding: .1rem .55rem; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-size: .8rem; vertical-align: middle; }
+  table { width: 100%; border-collapse: collapse; margin: .75rem 0; }
+  th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+  td small { display: block; color: var(--muted); }
+  a { color: var(--green); font-weight: 600; }
+  a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  code, pre { background: var(--code); border-radius: 6px; font: .9rem ui-monospace, "SF Mono", Menlo, monospace; }
+  code { padding: .1rem .3rem; }
+  pre { padding: .75rem 1rem; overflow-x: auto; }
+  .note { border-left: 4px solid var(--gold); padding: .25rem 1rem; margin: 1rem 0; }
+  @media (max-width: 34rem) {
+    th:nth-child(3), td:nth-child(3) { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nota beta <span class="badge">0.4.0-beta.1</span></h1>
+  <p class="lede">Offline Amharic notes you can write or speak. Thank you for testing it. Pick the file for your device, then follow the steps under it.</p>
+
+  <h2>Download</h2>
+  <table>
+    <thead><tr><th>Your device</th><th>File</th><th>Size</th></tr></thead>
+    <tbody>
+      <tr><td>Mac, Apple silicon (M1 or later)<small>macOS 14 or later for built-in speech</small></td><td><a href="Nota-0.4.0-beta.1-mac-arm64.dmg">Nota-0.4.0-beta.1-mac-arm64.dmg</a></td><td>934 MB</td></tr>
+      <tr><td>Mac, Intel<small>Writing only: no speech model runs on Intel Macs</small></td><td><a href="Nota-0.4.0-beta.1-mac-x64.dmg">Nota-0.4.0-beta.1-mac-x64.dmg</a></td><td>133 MB</td></tr>
+      <tr><td>Windows, x64</td><td><a href="Nota-0.4.0-beta.1-win-x64-setup.exe">Nota-0.4.0-beta.1-win-x64-setup.exe</a></td><td>928 MB</td></tr>
+      <tr><td>Windows, ARM64</td><td><a href="Nota-0.4.0-beta.1-win-arm64-setup.exe">Nota-0.4.0-beta.1-win-arm64-setup.exe</a></td><td>922 MB</td></tr>
+      <tr><td>Linux, x86-64</td><td><a href="Nota-0.4.0-beta.1-linux-x86_64.AppImage">Nota-0.4.0-beta.1-linux-x86_64.AppImage</a></td><td>945 MB</td></tr>
+      <tr><td>Linux, ARM64</td><td><a href="Nota-0.4.0-beta.1-linux-arm64.AppImage">Nota-0.4.0-beta.1-linux-arm64.AppImage</a></td><td>939 MB</td></tr>
+      <tr><td>Android phone<small>Android 7 or later. Most phones: arm64-v8a</small></td><td><a href="Nota-0.4.0-beta.1-android-arm64-v8a.apk">Nota-0.4.0-beta.1-android-arm64-v8a.apk</a><br><a href="Nota-0.4.0-beta.1-android-armeabi-v7a.apk">Nota-0.4.0-beta.1-android-armeabi-v7a.apk</a> (older phones)</td><td>51 MB<br>40 MB</td></tr>
+    </tbody>
+  </table>
+  <p>iPhone isn't ready yet. You'll get an email when it is.</p>
+
+  <h2>Install</h2>
+  <h3>Mac</h3>
+  <p>The app isn't notarised by Apple yet, so the first launch is blocked. Drag Nota to Applications, then right-click it and choose <strong>Open</strong>, or run this once in Terminal:</p>
+  <pre>xattr -dr com.apple.quarantine /Applications/Nota.app</pre>
+  <p>To dictate into other apps, Nota asks for Accessibility access in System Settings, Privacy &amp; Security. Under Keyboard, set <strong>Press 🌐 key to</strong> to <strong>Do Nothing</strong>, so holding fn only dictates.</p>
+
+  <h3>Windows</h3>
+  <p>The installer isn't signed yet, so SmartScreen warns on first run: choose <strong>More info</strong>, then <strong>Run anyway</strong>. If Nota says its speech model couldn't start, install the <a href="https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist">Microsoft Visual C++ Redistributable</a> and restart Nota.</p>
+
+  <h3>Linux</h3>
+  <pre>chmod +x Nota-*.AppImage &amp;&amp; ./Nota-*.AppImage</pre>
+  <p>If it closes at once on Ubuntu 24.04 or later, start it with <code>--no-sandbox</code>. On Ubuntu 22.04 and later, AppImages also need <code>libfuse2</code> (<code>libfuse2t64</code> on 24.04). To dictate into other apps you need <code>xdotool</code> on X11, or <code>wtype</code> on Wayland.</p>
+
+  <h3>Android</h3>
+  <p>Open the APK from your Downloads and allow installing from this source when Android asks. The first time, Nota downloads its speech models (841 MB): use Wi-Fi.</p>
+  <p>For the floating mic, turn it on in <strong>Settings, Floating mic</strong>, then choose <strong>Nota floating mic</strong> in Accessibility. Android 13 and later block that for apps installed from a file: open the app's info page, tap ⋮, choose <strong>Allow restricted settings</strong>, and try again.</p>
+
+  <h2>What to try</h2>
+  <ul>
+    <li>Write a few notes with <code>#tags</code>, and find them again.</li>
+    <li>Record a voice note, or drop an audio file on the list, and read the transcript.</li>
+    <li>Dictate into another app: hold fn on a Mac (⌘⇧Space on Windows and Linux, and for longer talks), or tap the floating mic on Android.</li>
+  </ul>
+  <div class="note">
+    <p>Tell me what broke, what confused you and what you wished it did by replying to the email this link came in. A sentence and a screenshot are plenty.</p>
+  </div>
+  <p>Everything runs on your device. Your notes and your voice stay on it.</p>
+</main>
+</body>
+</html>
