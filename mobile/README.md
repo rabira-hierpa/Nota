@@ -20,7 +20,11 @@ flutter build apk --release --split-per-abi   # Android: one APK per CPU type
 flutter build ios                             # iOS: then sign and install from Xcode
 ```
 
-The release APKs are still signed with the debug key.
+Release APKs are signed with Nota's release key, read from
+`android/key.properties` (git-ignored; `key.properties.example` shows its
+shape). Without that file they fall back to the debug key, and Gradle warns:
+never publish such an APK, because Android installs an update only over an
+app signed with the same key. 1.0.0 was the first APK with the release key.
 
 On an iPhone, the app needs signing. Open `ios/Runner.xcworkspace` in Xcode,
 choose the Runner target, then Signing & Capabilities, and pick your team. A

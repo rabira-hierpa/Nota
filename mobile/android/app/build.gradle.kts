@@ -1,8 +1,21 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// The release key's location and passwords, in mobile/android/key.properties
+// (git-ignored; key.properties.example shows its shape). Android installs an
+// update only over an app signed with the same key, so keep the keystore and
+// its password backed up: losing them means no more updates.
+val releaseKey = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) FileInputStream(file).use { load(it) }
+}
+val hasReleaseKey = releaseKey.getProperty("storeFile") != null
 
 android {
     namespace = "com.rzcodes.nota"
@@ -27,12 +40,27 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(releaseKey.getProperty("storeFile"))
+                storePassword = releaseKey.getProperty("storePassword")
+                keyAlias = releaseKey.getProperty("keyAlias")
+                keyPassword = releaseKey.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Signed with the debug keys until there is a release keystore, so
-            // `flutter run --release` works. Flutter shrinks release code with R8;
+            // Without key.properties, release builds fall back to the debug key so
+            // `flutter run --release` works on any machine; such an APK can't update
+            // a published one, so never ship it. Flutter shrinks release code with R8;
             // proguard-rules.pro keeps ONNX Runtime's JNI classes.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
+            if (!hasReleaseKey) {
+                logger.warn("Nota: no mobile/android/key.properties, so this release build is signed with the debug key.")
+            }
         }
     }
 }
