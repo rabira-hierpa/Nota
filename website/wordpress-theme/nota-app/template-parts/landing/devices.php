@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$nota_signup = nota_beta_url();
+$nota_get = nota_download_url();
 ?>
 <section class="devices" id="devices" aria-labelledby="devices-title">
 	<div class="wrap devices__grid">
@@ -29,8 +29,8 @@ $nota_signup = nota_beta_url();
 					<?php nota_field( 'phone_title', 'h3', 'block-title' ); ?>
 					<?php nota_field( 'phone_text', 'p', 'block-text' ); ?>
 					<?php nota_field( 'phone_status', 'p', 'caveat' ); ?>
-					<?php if ( '' !== $nota_signup && '' !== nota_t( 'phone_beta' ) ) : ?>
-						<a class="text-link" href="<?php echo esc_url( $nota_signup ); ?>"><?php nota_text( 'phone_beta' ); ?></a>
+					<?php if ( '' !== $nota_get && '' !== nota_t( 'phone_get' ) ) : ?>
+						<a class="text-link" href="<?php echo esc_url( $nota_get ); ?>"><?php nota_text( 'phone_get' ); ?></a>
 					<?php endif; ?>
 				</div>
 			</div>

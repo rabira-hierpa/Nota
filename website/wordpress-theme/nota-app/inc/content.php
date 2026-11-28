@@ -63,6 +63,11 @@ function nota_content_sections() {
 					'en'    => 'Questions',
 					'am'    => 'ጥያቄዎች',
 				),
+				'cta_download' => array(
+					'label' => 'Download button, everywhere on the page',
+					'en'    => 'Download Nota',
+					'am'    => 'Notaን ያውርዱ',
+				),
 				'cta_signup'  => array(
 					'label' => 'Sign-up button, everywhere on the site (it goes to the beta page)',
 					'en'    => 'Sign up for the beta',
@@ -75,8 +80,8 @@ function nota_content_sections() {
 			'fields' => array(
 				'hero_news'      => array(
 					'label' => 'Small link above the headline, to the any-app section (empty to hide)',
-					'en'    => 'Coming next: speak Amharic into any app',
-					'am'    => 'በቅርቡ፦ በማንኛውም መተግበሪያ ውስጥ በአማርኛ ይናገሩ',
+					'en'    => 'New in 1.0: speak Amharic into any app',
+					'am'    => 'በ1.0 አዲስ፦ በማንኛውም መተግበሪያ ውስጥ በአማርኛ ይናገሩ',
 				),
 				'hero_title'     => array(
 					'label' => 'Headline',
@@ -210,9 +215,9 @@ function nota_content_sections() {
 			'title'  => 'Dictate into any app',
 			'fields' => array(
 				'anywhere_badge'         => array(
-					'label' => 'Badge above the headline (change or empty it once the version is out)',
-					'en'    => 'Coming in the next version',
-					'am'    => 'በሚቀጥለው ስሪት ይመጣል',
+					'label' => 'Badge above the headline (empty to hide)',
+					'en'    => 'New in Nota 1.0',
+					'am'    => 'በNota 1.0 አዲስ',
 				),
 				'anywhere_title'         => array(
 					'label' => 'Headline',
@@ -502,13 +507,13 @@ function nota_content_sections() {
 				'phone_status'   => array(
 					'label' => 'Phone: how to get it today',
 					'type'  => 'textarea',
-					'en'    => 'Not in the app stores yet: beta testers get it first. It runs on Android 7 or iOS 16 and later. The first time, the app downloads its speech models, 841 MB, on the Speech models screen; use Wi-Fi if you can. Transcribing needs about 2 GB of free memory.',
-					'am'    => 'እስካሁን በመተግበሪያ መደብሮች ውስጥ የለም፤ የሙከራ ቡድኑ አባላት በቅድሚያ ያገኙታል። በAndroid 7 ወይም iOS 16 እና ከዚያ በኋላ ይሠራል። ለመጀመሪያ ጊዜ መተግበሪያው 841 ሜባ የሆኑትን የንግግር ሞዴሎች በ«የንግግር ሞዴሎች» ገጽ ላይ ያወርዳል፤ ከተቻለ Wi-Fi ይጠቀሙ። ወደ ጽሑፍ መቀየር 2 ጊባ ያህል ነፃ ማህደረ ትውስታ ይፈልጋል።',
+					'en'    => 'For Android 7 and later, download it below; it isn\'t in Google Play yet. iPhone comes later. The first time, the app downloads its speech models, 841 MB, on the Speech models screen; use Wi-Fi if you can. Transcribing needs about 2 GB of free memory.',
+					'am'    => 'ለAndroid 7 እና ከዚያ በኋላ ከታች ያውርዱት፤ እስካሁን በGoogle Play ውስጥ የለም። iPhone በኋላ ይመጣል። ለመጀመሪያ ጊዜ መተግበሪያው 841 ሜባ የሆኑትን የንግግር ሞዴሎች በ«የንግግር ሞዴሎች» ገጽ ላይ ያወርዳል፤ ከተቻለ Wi-Fi ይጠቀሙ። ወደ ጽሑፍ መቀየር 2 ጊባ ያህል ነፃ ማህደረ ትውስታ ይፈልጋል።',
 				),
-				'phone_beta'     => array(
-					'label' => 'Phone: link to the beta page',
-					'en'    => 'Sign up to test it on your phone',
-					'am'    => 'በስልክዎ ላይ ለመሞከር ይመዝገቡ',
+				'phone_get'      => array(
+					'label' => 'Phone: link to the Android download (empty to hide)',
+					'en'    => 'Get it for Android',
+					'am'    => 'ለAndroid ያውርዱ',
 				),
 				'phone_home_alt' => array(
 					'label' => 'Phone: list screenshot description, for screen readers',
@@ -521,6 +526,146 @@ function nota_content_sections() {
 					'type'  => 'textarea',
 					'en'    => 'A voice note open in Nota on an Android phone, with its Amharic transcript.',
 					'am'    => 'በAndroid ስልክ ላይ በNota የተከፈተ የድምፅ ማስታወሻ፣ ከአማርኛ ጽሑፉ ጋር።',
+				),
+			),
+		),
+		'download'  => array(
+			'title'  => 'Download',
+			'fields' => array(
+				'download_title'      => array(
+					'label' => 'Headline',
+					'en'    => 'Free, for your computer and your Android phone.',
+					'am'    => 'ነፃ፣ ለኮምፒውተርዎና ለAndroid ስልክዎ።',
+				),
+				'download_text'       => array(
+					'label' => 'Text under the headline',
+					'type'  => 'textarea',
+					'en'    => 'The computer files are about 0.9 GB because the speech model ships inside them. The Android app is about 50 MB and downloads its 841 MB of models the first time you use speech.',
+					'am'    => 'የኮምፒውተር ፋይሎቹ 0.9 ጊባ ያህል ናቸው፤ ምክንያቱም የንግግር ሞዴሉ በውስጣቸው አለ። የAndroid መተግበሪያው 50 ሜባ ያህል ነው፤ ንግግርን ለመጀመሪያ ጊዜ ሲጠቀሙ 841 ሜባ የሆኑትን ሞዴሎች ያወርዳል።',
+				),
+				'download_version'    => array(
+					'label' => 'Version label ({version} is the version number)',
+					'en'    => 'Version {version}',
+					'am'    => 'ስሪት {version}',
+				),
+				'dl_first_launch'     => array(
+					'label' => 'Label for the first-launch help',
+					'en'    => 'First launch',
+					'am'    => 'የመጀመሪያ ጊዜ አከፋፈት',
+				),
+				'dl_mac_silicon'      => array(
+					'label' => 'macOS: Apple silicon button',
+					'en'    => 'Apple silicon (M1 and later)',
+					'am'    => 'Apple silicon (M1 እና ከዚያ በኋላ)',
+				),
+				'dl_mac_silicon_meta' => array(
+					'label' => 'macOS: Apple silicon file type and size',
+					'en'    => '.dmg, about 0.9 GB',
+					'am'    => '.dmg፣ 0.9 ጊባ ያህል',
+				),
+				'dl_mac_intel'        => array(
+					'label' => 'macOS: Intel button',
+					'en'    => 'Intel (writing only, no speech)',
+					'am'    => 'Intel (መጻፍ ብቻ፣ ንግግር የለም)',
+				),
+				'dl_mac_intel_meta'   => array(
+					'label' => 'macOS: Intel file type and size',
+					'en'    => '.dmg, about 130 MB',
+					'am'    => '.dmg፣ 130 ሜባ ያህል',
+				),
+				'dl_mac_note'         => array(
+					'label' => 'macOS: first-launch help',
+					'type'  => 'textarea',
+					'en'    => 'Nota is not notarised by Apple yet, so macOS blocks its first launch. Drag Nota to Applications and open it once. When macOS blocks it, go to System Settings, Privacy & Security, choose Open Anyway, then open Nota again and confirm. To dictate into other apps, allow Nota under Accessibility there. Speech on macOS 13 needs a one-time setup that downloads the model.',
+					'am'    => 'Nota እስካሁን በApple አልተረጋገጠም፤ ስለዚህ macOS የመጀመሪያውን አከፋፈት ይከለክላል። Notaን ወደ Applications ጎትተው አንድ ጊዜ ይክፈቱት። macOS ሲከለክለው System Settings፣ Privacy & Security ውስጥ ገብተው Open Anyway ይምረጡ፣ ከዚያ Notaን እንደገና ከፍተው ያረጋግጡ። በሌሎች መተግበሪያዎች ውስጥ በድምፅ ለመጻፍ እዚያው Accessibility ውስጥ Notaን ይፍቀዱ። በmacOS 13 ላይ ንግግር ሞዴሉን የሚያወርድ የአንድ ጊዜ ማዋቀር ይፈልጋል።',
+				),
+				'dl_win_x64'          => array(
+					'label' => 'Windows: x64 button',
+					'en'    => 'x64 (Intel or AMD)',
+					'am'    => 'x64 (Intel ወይም AMD)',
+				),
+				'dl_win_x64_meta'     => array(
+					'label' => 'Windows: x64 file type and size',
+					'en'    => 'Installer, about 0.9 GB',
+					'am'    => 'መጫኛ፣ 0.9 ጊባ ያህል',
+				),
+				'dl_win_arm'          => array(
+					'label' => 'Windows: ARM64 button',
+					'en'    => 'ARM64',
+					'am'    => 'ARM64',
+				),
+				'dl_win_arm_meta'     => array(
+					'label' => 'Windows: ARM64 file type and size',
+					'en'    => 'Installer, about 0.9 GB',
+					'am'    => 'መጫኛ፣ 0.9 ጊባ ያህል',
+				),
+				'dl_win_note'         => array(
+					'label' => 'Windows: first-launch help',
+					'type'  => 'textarea',
+					'en'    => 'Nota is not signed yet. When Windows says it protected your PC, choose More info, then Run anyway. Speech also needs the Microsoft Visual C++ Redistributable: if Nota says Hohe could not start, install it and open Nota again.',
+					'am'    => 'Nota እስካሁን አልተፈረመም። Windows ኮምፒውተርዎን እንደጠበቀ ሲናገር More info፣ ከዚያ Run anyway ይምረጡ። ንግግር Microsoft Visual C++ Redistributable ይፈልጋል፤ Nota Hohe መጀመር አልቻለም ካለ፣ ይህን ጭነው Notaን እንደገና ይክፈቱ።',
+				),
+				'dl_linux_x64'        => array(
+					'label' => 'Linux: x86-64 button',
+					'en'    => 'x86-64 (Intel or AMD)',
+					'am'    => 'x86-64 (Intel ወይም AMD)',
+				),
+				'dl_linux_x64_meta'   => array(
+					'label' => 'Linux: x86-64 file type and size',
+					'en'    => 'AppImage, about 0.9 GB',
+					'am'    => 'AppImage፣ 0.9 ጊባ ያህል',
+				),
+				'dl_linux_arm'        => array(
+					'label' => 'Linux: ARM64 button',
+					'en'    => 'ARM64',
+					'am'    => 'ARM64',
+				),
+				'dl_linux_arm_meta'   => array(
+					'label' => 'Linux: ARM64 file type and size',
+					'en'    => 'AppImage, about 0.9 GB',
+					'am'    => 'AppImage፣ 0.9 ጊባ ያህል',
+				),
+				'dl_linux_note'       => array(
+					'label' => 'Linux: first-launch help',
+					'type'  => 'textarea',
+					'en'    => 'AppImages need FUSE 2: on Ubuntu 24.04 run <code>sudo apt install libfuse2t64</code> once (on 22.04, <code>libfuse2</code>). Make the file executable with <code>chmod +x</code> and run it. If it closes at once, add <code>--no-sandbox</code>. To dictate into other apps, install <code>xdotool</code> (X11) or <code>wtype</code> (Wayland).',
+					'am'    => 'AppImage FUSE 2 ይፈልጋል፦ በUbuntu 24.04 ላይ አንድ ጊዜ <code>sudo apt install libfuse2t64</code> ያስኪዱ (በ22.04 ላይ <code>libfuse2</code>)። ፋይሉን በ<code>chmod +x</code> ተፈጻሚ አድርገው ያስኪዱት። ወዲያው ከተዘጋ <code>--no-sandbox</code> ይጨምሩ። በሌሎች መተግበሪያዎች ውስጥ በድምፅ ለመጻፍ <code>xdotool</code> (X11) ወይም <code>wtype</code> (Wayland) ይጫኑ።',
+				),
+				'dl_android_arm64'    => array(
+					'label' => 'Android: most phones button',
+					'en'    => 'Most phones (arm64-v8a)',
+					'am'    => 'አብዛኞቹ ስልኮች (arm64-v8a)',
+				),
+				'dl_android_arm64_meta' => array(
+					'label' => 'Android: most phones file type and size',
+					'en'    => 'APK, about 50 MB',
+					'am'    => 'APK፣ 50 ሜባ ያህል',
+				),
+				'dl_android_v7'       => array(
+					'label' => 'Android: older phones button',
+					'en'    => 'Older phones (armeabi-v7a)',
+					'am'    => 'የቆዩ ስልኮች (armeabi-v7a)',
+				),
+				'dl_android_v7_meta'  => array(
+					'label' => 'Android: older phones file type and size',
+					'en'    => 'APK, about 40 MB',
+					'am'    => 'APK፣ 40 ሜባ ያህል',
+				),
+				'dl_android_note'     => array(
+					'label' => 'Android: first-launch help',
+					'type'  => 'textarea',
+					'en'    => 'Open the APK from your Downloads and allow installing from that source when Android asks. The first time you use speech, the app downloads its models, 841 MB: use Wi-Fi. For the floating mic on Android 13 and later, open Nota\'s app info page, tap ⋮ and choose Allow restricted settings first.',
+					'am'    => 'APKውን ከDownloads ይክፈቱ፤ Android ሲጠይቅ ከዚያ ምንጭ መጫንን ይፍቀዱ። ንግግርን ለመጀመሪያ ጊዜ ሲጠቀሙ መተግበሪያው 841 ሜባ የሆኑትን ሞዴሎች ያወርዳል፤ Wi-Fi ይጠቀሙ። በAndroid 13 እና ከዚያ በኋላ ለተንሳፋፊው ማይክ መጀመሪያ የNotaን የመተግበሪያ መረጃ ገጽ ከፍተው ⋮ ን ይንኩና Allow restricted settings ይምረጡ።',
+				),
+				'download_iphone'     => array(
+					'label' => 'Note on iPhone (empty to hide)',
+					'en'    => 'iPhone comes later.',
+					'am'    => 'iPhone በኋላ ይመጣል።',
+				),
+				'download_sums'       => array(
+					'label' => 'Link to the files\' SHA-256 checksums (empty to hide)',
+					'en'    => 'Check the files (SHA-256)',
+					'am'    => 'ፋይሎቹን ያረጋግጡ (SHA-256)',
 				),
 			),
 		),
@@ -572,8 +717,8 @@ function nota_content_sections() {
 				'faq_2_a'   => array(
 					'label' => 'Answer 2',
 					'type'  => 'textarea',
-					'en'    => 'Yes. Nota is free, and so is the beta. The speech models it uses keep their own licences.',
-					'am'    => 'አዎ። Nota ነፃ ነው፤ ሙከራውም እንዲሁ። የሚጠቀማቸው የንግግር ሞዴሎች የራሳቸው ፈቃድ አላቸው።',
+					'en'    => 'Yes. Nota is free. The speech models it uses keep their own licences.',
+					'am'    => 'አዎ። Nota ነፃ ነው። የሚጠቀማቸው የንግግር ሞዴሎች የራሳቸው ፈቃድ አላቸው።',
 				),
 				'faq_3_q'   => array(
 					'label' => 'Question 3',
@@ -625,10 +770,10 @@ function nota_content_sections() {
 					'am'    => 'ወደ ሌሎች መተግበሪያዎች በድምፅ መጻፍ እችላለሁ?',
 				),
 				'faq_7_a'   => array(
-					'label' => 'Answer 7 (it says "from the next version": change that once it is out)',
+					'label' => 'Answer 7',
 					'type'  => 'textarea',
-					'en'    => 'Yes, from the next version. On a computer, hold fn in any app (or press ⌘⇧Space, Ctrl+Shift+Space on Windows and Linux), speak, and Nota types the words where your cursor is. On Android, the floating mic does the same beside any text box. iPhones let no app float over others, so there is no floating mic on iOS.',
-					'am'    => 'አዎ፣ ከሚቀጥለው ስሪት ጀምሮ። በኮምፒውተር ላይ በማንኛውም መተግበሪያ ውስጥ fn ይያዙ (ወይም ⌘⇧Space ይጫኑ፤ በWindows እና Linux ላይ Ctrl+Shift+Space)፣ ይናገሩ፤ Nota ቃላቱን ጠቋሚዎ ባለበት ይጽፋል። በAndroid ላይ ተንሳፋፊው ማይክ በማንኛውም የጽሑፍ ሳጥን አጠገብ እንዲሁ ያደርጋል። iPhone ማንኛውም መተግበሪያ በሌሎች ላይ እንዲንሳፈፍ ስለማይፈቅድ በiOS ላይ ተንሳፋፊ ማይክ የለም።',
+					'en'    => 'Yes. On a computer, hold fn in any app (or press ⌘⇧Space, Ctrl+Shift+Space on Windows and Linux), speak, and Nota types the words where your cursor is. On Android, the floating mic does the same beside any text box. iPhones let no app float over others, so there is no floating mic on iOS.',
+					'am'    => 'አዎ። በኮምፒውተር ላይ በማንኛውም መተግበሪያ ውስጥ fn ይያዙ (ወይም ⌘⇧Space ይጫኑ፤ በWindows እና Linux ላይ Ctrl+Shift+Space)፣ ይናገሩ፤ Nota ቃላቱን ጠቋሚዎ ባለበት ይጽፋል። በAndroid ላይ ተንሳፋፊው ማይክ በማንኛውም የጽሑፍ ሳጥን አጠገብ እንዲሁ ያደርጋል። iPhone ማንኛውም መተግበሪያ በሌሎች ላይ እንዲንሳፈፍ ስለማይፈቅድ በiOS ላይ ተንሳፋፊ ማይክ የለም።',
 				),
 				'faq_8_q'   => array(
 					'label' => 'Question 8 (empty to hide)',
@@ -654,8 +799,8 @@ function nota_content_sections() {
 				'closing_text'  => array(
 					'label' => 'Text under the headline',
 					'type'  => 'textarea',
-					'en'    => 'Free for macOS, Windows and Linux, with the speech model inside. No account to make, and nothing leaves your device.',
-					'am'    => 'ለmacOS፣ Windows እና Linux ነፃ፤ የንግግር ሞዴሉ ውስጡ አለ። አካውንት መክፈት አያስፈልግም፤ ምንም ነገር ከመሣሪያዎ አይወጣም።',
+					'en'    => 'Free for macOS, Windows, Linux and Android. No account to make, and nothing leaves your device.',
+					'am'    => 'ለmacOS፣ Windows፣ Linux እና Android ነፃ። አካውንት መክፈት አያስፈልግም፤ ምንም ነገር ከመሣሪያዎ አይወጣም።',
 				),
 			),
 		),
@@ -788,6 +933,17 @@ function nota_content_fields() {
  */
 function nota_link_fields() {
 	return array(
+		'version'       => array(
+			'label'       => 'Latest version',
+			'type'        => 'text',
+			'description' => 'Change this one field when you publish a release. Every download link follows it, as long as the files keep their names.',
+			'default'     => '1.0.0',
+		),
+		'download_base' => array(
+			'label'       => 'Where the downloads are',
+			'description' => 'The folder that holds one folder per version, each with the files and SHA256SUMS.txt.',
+			'default'     => 'https://models.nota.et/releases/',
+		),
 		'email'         => array(
 			'label'   => 'Contact email',
 			'type'    => 'email',
@@ -816,6 +972,10 @@ function nota_link_fields() {
  */
 function nota_ui_strings() {
 	return array(
+		'yours'      => array(
+			'en' => 'Your system',
+			'am' => 'የእርስዎ ስርዓት',
+		),
 		'skip'       => array(
 			'en' => 'Skip to content',
 			'am' => 'ወደ ይዘቱ እለፍ',

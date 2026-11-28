@@ -122,3 +122,18 @@ function nota_analytics_head() {
 	}
 }
 add_action( 'wp_head', 'nota_analytics_head', 20 );
+
+/**
+ * The attributes that make Umami count a click on a download link as a Download
+ * event, with the build as its platform. Umami waits for the count to be sent
+ * before it follows the link.
+ *
+ * @param string $platform The build, as in nota_downloads(): mac-arm64, android-arm64...
+ * @return string Attributes with a space before them, safe to print, or nothing.
+ */
+function nota_track_download( $platform ) {
+	if ( '' === nota_umami_id() ) {
+		return '';
+	}
+	return ' data-umami-event="Download" data-umami-event-platform="' . esc_attr( $platform ) . '"';
+}

@@ -35,8 +35,10 @@ page from Settings, Reading*. Or reactivate the old theme.
   view the page source and search for `name="description"`. There should be one.
 - **Read the Amharic.** It's a draft that follows the app's own words, and no native
   speaker has reviewed it. Every line can be changed in the Customizer.
-- **No downloads, no source.** Since theme 1.5.0 the site links to neither GitHub nor
-  a download: every button signs people up for the beta. Check your own menus
+- **Downloads, no source.** Theme 1.5.0 took the downloads off for the beta; 1.6.0
+  (Nota 1.0) brings them back from `https://models.nota.et/releases/<version>/`,
+  set under **Nota landing page, Links** (*Latest version*, *Where the downloads
+  are*). The site still links to no source code. Check your own menus
   (**Appearance, Menus**) for links you added there yourself.
 - **Saved words win.** A field you once saved in the Customizer keeps your wording
   when the theme's default changes. If the band of phrases, the desktop text, the

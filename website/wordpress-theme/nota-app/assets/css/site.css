@@ -397,6 +397,8 @@ code {
 .tile__text,
 .privacy__item > div,
 .device > div,
+.download__head,
+.download__foot,
 .join__head,
 .site-footer__about,
 .site-footer__contact {
@@ -1820,6 +1822,151 @@ code {
 	width: 100%;
 }
 
+/* --- Download ------------------------------------------------------------------ */
+
+.download {
+	padding-top: var(--section);
+}
+
+.download__grid {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 32px 24px;
+	align-items: start;
+}
+
+.download__head {
+	grid-column: 1 / span 4;
+	display: grid;
+	gap: 14px;
+	justify-items: start;
+}
+
+.download__version {
+	font-size: 0.875rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.download__groups {
+	grid-column: 6 / -1;
+}
+
+.dl-group {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+	gap: 8px 24px;
+	padding-block: 24px;
+	border-top: 1px solid var(--line);
+}
+
+.dl-group:first-child {
+	padding-top: 0;
+	border-top: 0;
+}
+
+.dl-group__os {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	align-self: start;
+	padding-top: 10px;
+	font-size: 1.1rem;
+}
+
+.dl-group__name {
+	font-size: 1.05rem;
+	font-weight: 700;
+}
+
+.dl-group__yours {
+	flex-basis: 100%;
+	color: var(--accent-ink);
+	font-size: 0.8rem;
+	font-weight: 600;
+}
+
+.dl-group__yours[hidden] {
+	display: none;
+}
+
+.dl-group__files {
+	display: grid;
+	gap: 2px;
+}
+
+.dl-file {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0 16px;
+	align-items: center;
+	padding: 10px 14px;
+	border-radius: 12px;
+	text-decoration: none;
+	transition: background-color 0.15s ease;
+}
+
+.dl-file:hover {
+	background: var(--sidebar);
+}
+
+.dl-file__label {
+	font-weight: 600;
+}
+
+.dl-file__meta {
+	grid-column: 1;
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+
+.dl-file .icon {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	color: var(--accent-ink);
+}
+
+.dl-group__note {
+	grid-column: 2;
+	padding-inline: 14px;
+	color: var(--muted);
+	font-size: 0.9rem;
+}
+
+.dl-group__note summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding-block: 6px;
+	color: var(--ink);
+	font-weight: 600;
+	list-style: none;
+	cursor: pointer;
+}
+
+.dl-group__note summary::-webkit-details-marker {
+	display: none;
+}
+
+.dl-group__note[open] summary .icon {
+	transform: rotate(180deg);
+}
+
+.dl-group__note p {
+	padding-block: 4px 8px;
+	max-width: 62ch;
+}
+
+.download__foot {
+	grid-column: 6 / -1;
+	display: grid;
+	gap: 12px;
+	justify-items: start;
+	padding-top: 24px;
+	border-top: 1px solid var(--line);
+}
+
 /* --- Questions ----------------------------------------------------------------- */
 
 .faq {
@@ -2233,6 +2380,9 @@ code {
 	.privacy__list,
 	.devices__text,
 	.phones,
+	.download__head,
+	.download__groups,
+	.download__foot,
 	.join__head,
 	.join__panel,
 	.site-footer__about,
@@ -2381,6 +2531,23 @@ code {
 	.stat {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 10px;
+	}
+
+	.dl-group {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.dl-group__os {
+		padding-top: 0;
+	}
+
+	.dl-group__note {
+		grid-column: 1;
+		padding-inline: 0;
+	}
+
+	.dl-file {
+		padding-inline: 0;
 	}
 
 	.privacy__item,

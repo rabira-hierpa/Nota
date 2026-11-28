@@ -404,6 +404,98 @@ function nota_nav_items() {
 }
 
 /**
+ * Where the download buttons go: the download section of the home page, in this
+ * page's language. Nothing when that section is hidden.
+ *
+ * @return string
+ */
+function nota_download_url() {
+	if ( ! nota_landing_enabled() || '' === trim( nota_t( 'download_title' ) ) ) {
+		return '';
+	}
+	return nota_section_url( 'download' );
+}
+
+/**
+ * The folder that holds this version's files, with a slash at the end.
+ *
+ * @return string
+ */
+function nota_download_folder() {
+	return trailingslashit( nota_opt( 'download_base' ) ) . rawurlencode( nota_opt( 'version' ) ) . '/';
+}
+
+/**
+ * The download groups, each with its files and the build each is. The files keep
+ * electron-builder's and the phone app's names, so only the version changes.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function nota_downloads() {
+	$groups = array(
+		array(
+			'os'    => 'mac',
+			'name'  => 'macOS',
+			'icon'  => 'apple-logo',
+			'note'  => 'dl_mac_note',
+			'files' => array(
+				array( 'dl_mac_silicon', 'Nota-%s-mac-arm64.dmg', 'mac-arm64' ),
+				array( 'dl_mac_intel', 'Nota-%s-mac-x64.dmg', 'mac-x64' ),
+			),
+		),
+		array(
+			'os'    => 'win',
+			'name'  => 'Windows',
+			'icon'  => 'windows-logo',
+			'note'  => 'dl_win_note',
+			'files' => array(
+				array( 'dl_win_x64', 'Nota-%s-win-x64-setup.exe', 'win-x64' ),
+				array( 'dl_win_arm', 'Nota-%s-win-arm64-setup.exe', 'win-arm64' ),
+			),
+		),
+		array(
+			'os'    => 'linux',
+			'name'  => 'Linux',
+			'icon'  => 'linux-logo',
+			'note'  => 'dl_linux_note',
+			'files' => array(
+				array( 'dl_linux_x64', 'Nota-%s-linux-x86_64.AppImage', 'linux-x64' ),
+				array( 'dl_linux_arm', 'Nota-%s-linux-arm64.AppImage', 'linux-arm64' ),
+			),
+		),
+		array(
+			'os'    => 'android',
+			'name'  => 'Android',
+			'icon'  => 'device-mobile',
+			'note'  => 'dl_android_note',
+			'files' => array(
+				array( 'dl_android_arm64', 'Nota-%s-android-arm64-v8a.apk', 'android-arm64' ),
+				array( 'dl_android_v7', 'Nota-%s-android-armeabi-v7a.apk', 'android-armv7' ),
+			),
+		),
+	);
+
+	$folder  = nota_download_folder();
+	$version = rawurlencode( nota_opt( 'version' ) );
+	foreach ( $groups as &$group ) {
+		foreach ( $group['files'] as &$file ) {
+			list( $copy_key, $pattern, $platform ) = $file;
+
+			$file = array(
+				'url'      => $folder . sprintf( $pattern, $version ),
+				'label'    => $copy_key,
+				'meta'     => $copy_key . '_meta',
+				'platform' => $platform,
+			);
+		}
+		unset( $file );
+	}
+	unset( $group );
+
+	return $groups;
+}
+
+/**
  * Today in the Ethiopian calendar, in the same words the app uses. The month names
  * and the sums are the app's (src/features/notes/lib/ethiopian-calendar.ts);
  * site.js repeats them so a page cache can't leave yesterday's date on screen.

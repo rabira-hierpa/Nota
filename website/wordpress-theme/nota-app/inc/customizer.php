@@ -33,6 +33,16 @@ function nota_sanitize_front_mode( $value ) {
 }
 
 /**
+ * A version number as it appears in the download file names.
+ *
+ * @param string $value The field's value.
+ * @return string
+ */
+function nota_sanitize_version( $value ) {
+	return preg_replace( '/[^0-9A-Za-z._-]/', '', ltrim( trim( (string) $value ), 'vV' ) );
+}
+
+/**
  * Adds the panel.
  *
  * @param WP_Customize_Manager $wp_customize The Customizer.
@@ -259,7 +269,12 @@ function nota_customize_links( $wp_customize ) {
 
 	foreach ( nota_link_fields() as $key => $field ) {
 		$type      = isset( $field['type'] ) ? $field['type'] : 'url';
-		$sanitizer = 'email' === $type ? 'sanitize_email' : 'esc_url_raw';
+		$sanitizer = 'esc_url_raw';
+		if ( 'email' === $type ) {
+			$sanitizer = 'sanitize_email';
+		} elseif ( 'version' === $key ) {
+			$sanitizer = 'nota_sanitize_version';
+		}
 
 		$wp_customize->add_setting(
 			"nota_{$key}",

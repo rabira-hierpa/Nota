@@ -115,9 +115,9 @@ function nota_beta_page_id() {
 
 /**
  * Where the sign-up buttons go, in this page's language: the form further down
- * this page, the beta page, or else the band on the home page, which holds the form
- * itself when there is no beta page. Nothing while sign-ups are closed, so no button
- * leads to a form that isn't there.
+ * this page, or the beta page. The home page shows the downloads instead of the
+ * beta band since 1.6.0. Nothing while sign-ups are closed, so no button leads to
+ * a form that isn't there.
  *
  * @return string Empty when there is nowhere to sign up.
  */
@@ -133,15 +133,12 @@ function nota_beta_url() {
 		$url = get_permalink( $id );
 		return nota_base_lang() === nota_lang() ? $url : add_query_arg( 'lang', nota_lang(), $url );
 	}
-	if ( nota_landing_enabled() && '' !== trim( nota_t( 'join_title' ) ) ) {
-		return nota_section_url( 'join' );
-	}
 	return '';
 }
 
 /**
- * The release notes page went with the downloads in 1.5.0: its old addresses lead to
- * the sign-up instead, or the home page. A page built with Elementor stays its own.
+ * The release notes page went in 1.5.0: its old addresses lead to the downloads
+ * (since 1.6.0), or the home page. A page built with Elementor stays its own.
  *
  * @return void
  */
@@ -153,7 +150,7 @@ function nota_beta_retired_pages() {
 	if ( 'page-templates/release-notes.php' !== $template && ( '' !== $template || ! is_page( array( 'releases', 'release-notes' ) ) ) ) {
 		return;
 	}
-	$to = nota_beta_url();
+	$to = nota_download_url();
 	wp_safe_redirect( '' !== $to ? $to : nota_lang_url( nota_lang() ), 302 );
 	exit;
 }
@@ -680,16 +677,16 @@ add_shortcode( 'nota_beta_signup', 'nota_beta_shortcode' );
 
 /**
  * [nota_releases]: the release notes before 1.5.0. A page that still has it shows a
- * sign-up button in its place, or nothing, rather than the shortcode as text.
+ * download button in its place, or nothing, rather than the shortcode as text.
  *
  * @return string
  */
 function nota_releases_shortcode() {
-	$url = nota_beta_url();
+	$url = nota_download_url();
 	if ( '' === $url ) {
 		return '';
 	}
-	return sprintf( '<p><a class="button button--primary" href="%s">%s</a></p>', esc_url( $url ), esc_html( nota_t( 'cta_signup' ) ) );
+	return sprintf( '<p><a class="button button--primary" href="%s">%s</a></p>', esc_url( $url ), esc_html( nota_t( 'cta_download' ) ) );
 }
 add_shortcode( 'nota_releases', 'nota_releases_shortcode' );
 

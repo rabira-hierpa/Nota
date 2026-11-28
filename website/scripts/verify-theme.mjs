@@ -40,11 +40,13 @@ function check(name, passed, detail = "") {
 }
 const note = (text) => console.log(`      ${text}`);
 const notices = (html) => (html.match(/<b>(Warning|Notice|Deprecated|Fatal error)<\/b>.{0,200}/) || [""])[0];
-/* Since 1.5.0 the site points nowhere near the source or a download. */
-const GONE = /github\.com|\/releases?\/|release-notes|#download|\.(dmg|exe|msi|apk|ipa|zip|gz|appimage|deb|rpm)(\?|#|$)/i;
-const gone = (hrefs) => hrefs.filter((href) => GONE.test(href));
-/* Every button that signs up for the beta, wherever the page has one. */
-const SIGNUP = ".site-header__cta, .menu-sheet__panel a.button--primary, .hero a.button--primary, .closing a.button--primary, .devices a.text-link, .join a.button--primary";
+/* Since 1.5.0 the site points nowhere near the source; since 1.6.0 its downloads come
+   only from the release folder on models.nota.et. */
+const RELEASES = "https://models.nota.et/releases/";
+const FILE = /\.(dmg|exe|msi|apk|ipa|zip|gz|appimage|deb|rpm)(\?|#|$)/i;
+const gone = (hrefs) => hrefs.filter((href) => /github\.com|release-notes/i.test(href) || ((/\/releases?\//i.test(href) || FILE.test(href)) && !href.startsWith(RELEASES)));
+/* Every button on the landing page that leads to the downloads. */
+const SIGNUP = ".site-header__cta, .menu-sheet__panel a.button--primary, .hero a.button--primary, .closing a.button--primary, .devices a.text-link";
 
 /* --- The site ------------------------------------------------------------------ */
 
@@ -379,7 +381,9 @@ for (const [lang, query] of [["en", "/?as_visitor=1"], ["am", "/?lang=am&as_visi
     hasFooter: !!document.querySelector(".site-footer"),
     email: document.querySelector(".site-footer__email")?.getAttribute("href"),
     links: [...document.querySelectorAll("a[href]")].map((a) => a.href),
-    join: { title: document.querySelector("#join-title")?.textContent.trim(), form: !!document.querySelector("#join #signup .beta-form"), steps: document.querySelectorAll("#join .beta__steps li").length },
+    join: !!document.querySelector("#join, .beta-form"),
+    files: [...document.querySelectorAll("#download a.dl-file")].map((a) => a.href),
+    sums: document.querySelector("#download .download__foot a")?.href,
     ethiopian: document.querySelector("[data-ethiopian-today]")?.textContent,
     gregorian: document.querySelector("[data-gregorian-today]")?.textContent,
     fonts: [...document.fonts].filter((font) => font.status === "loaded").map((font) => font.family),
@@ -414,9 +418,10 @@ for (const [lang, query] of [["en", "/?as_visitor=1"], ["am", "/?lang=am&as_visi
   check(`${lang}: JSON-LD FAQ matches the page`, (graph.find((item) => item["@type"] === "FAQPage")?.mainEntity ?? []).every((q) => facts.text.includes(q.name)));
 
   check(`${lang}: no em or en dashes in the page`, !/[–—]/.test(facts.text), (facts.text.match(/.{0,30}[–—].{0,30}/) || [""])[0]);
-  check(`${lang}: no link to GitHub, release notes or a download`, gone(facts.links).length === 0, gone(facts.links).join(" "));
-  check(`${lang}: no download, version or licence in JSON-LD`, !/downloadUrl|softwareVersion|github|license/i.test(facts.jsonld[0] ?? ""));
-  check(`${lang}: with no beta page, five sign-up buttons, all to the band, which holds the form`, facts.signup.length === 5 && facts.signup.every((href) => href === "#join") && facts.join.form && !!facts.join.title, `${facts.signup.join(" ")} form ${facts.join.form}`);
+  check(`${lang}: no link to GitHub or release notes, and files only from the release folder`, gone(facts.links).length === 0, gone(facts.links).join(" "));
+  check(`${lang}: JSON-LD has the version and points to the downloads, with no GitHub or licence`, app?.softwareVersion === "1.0.0" && /#download$/.test(app?.downloadUrl ?? "") && !/github|license/i.test(facts.jsonld[0] ?? ""), `${app?.softwareVersion} ${app?.downloadUrl}`);
+  check(`${lang}: five download buttons, all to the downloads, and no beta band or form`, facts.signup.length === 5 && facts.signup.every((href) => href === "#download") && !facts.join, `${facts.signup.join(" ")} band ${facts.join}`);
+  check(`${lang}: eight files, each 1.0.0 in the release folder, and the checksums beside them`, facts.files.length === 8 && facts.files.every((href) => href.startsWith(`${RELEASES}1.0.0/Nota-1.0.0-`)) && facts.sums === `${RELEASES}1.0.0/SHA256SUMS.txt`, facts.files.join(" "));
   const sharing = await frame.evaluate(async () => {
     const url = document.querySelector('meta[property="og:image"]').content;
     const image = new Image();
@@ -548,21 +553,21 @@ const panel = await frame.evaluate(() => ({
 check("the Customizer has the panel", panel.sections.length >= 10, `${panel.controls} controls in: ${panel.sections.join(", ")}`);
 await page.screenshot({ path: join(out, "customizer.png") });
 
-await customize({ nota_hero_title_en: "An edited headline, with no PHP.", nota_hero_title_am: "የተቀየረ ርዕስ።", nota_hero_secondary_en: "", nota_join_title_en: "" });
+await customize({ nota_hero_title_en: "An edited headline, with no PHP.", nota_hero_title_am: "የተቀየረ ርዕስ።", nota_hero_secondary_en: "", nota_download_title_en: "" });
 frame = await goto("/");
 const edited = await frame.evaluate((sel) => ({
   h1: document.querySelector("h1").textContent,
   secondary: !!document.querySelector(".hero .button--quiet"),
-  join: !!document.querySelector("#join"),
+  download: !!document.querySelector("#download"),
   signup: document.querySelectorAll(sel).length,
 }), SIGNUP);
 check("a published English edit shows on the page", edited.h1 === "An edited headline, with no PHP.", edited.h1);
 check("emptying a field hides that text", edited.secondary === false);
-check("with no beta page, emptying the band's headline hides it, and every sign-up button with it", !edited.join && edited.signup === 0, JSON.stringify(edited));
+check("emptying the download headline hides the section, and every download button with it", !edited.download && edited.signup === 0, JSON.stringify(edited));
 frame = await goto("/?lang=am");
 const editedAm = await frame.evaluate(() => ({ h1: document.querySelector("h1").textContent, cta: document.querySelector(".site-header__cta")?.getAttribute("href") }));
 check("a published Amharic edit shows on the Amharic page", editedAm.h1 === "የተቀየረ ርዕስ።", editedAm.h1);
-check("the Amharic band keeps its headline, and its buttons", editedAm.cta === "#join", String(editedAm.cta));
+check("the Amharic downloads keep their headline, and their buttons", editedAm.cta === "#download", String(editedAm.cta));
 
 if (withPlugins) {
   /* The leak test above means something only if the kit does colour a page it may reach. */
@@ -593,7 +598,7 @@ if (withPlugins) {
   check("rollback: and the landing page comes back after it", await frame.evaluate(() => !!document.querySelector(".landing")));
 }
 
-await customize({ nota_hero_title_en: "Amharic notes you can write or speak.", nota_hero_title_am: "የአማርኛ ማስታወሻ፣ በመጻፍም በመናገርም።", nota_hero_secondary_en: "See how it works", nota_join_title_en: "Try Nota while it's in beta." });
+await customize({ nota_hero_title_en: "Amharic notes you can write or speak.", nota_hero_title_am: "የአማርኛ ማስታወሻ፣ በመጻፍም በመናገርም።", nota_hero_secondary_en: "See how it works", nota_download_title_en: "Free, for your computer and your Android phone." });
 
 /* --- Gone with the downloads ------------------------------------------------------------- */
 
@@ -606,21 +611,21 @@ update_post_meta($old, '_wp_page_template', 'page-templates/release-notes.php');
 update_option('nota_github_releases', array('releases' => array(), 'error' => ''), false);
 wp_schedule_event(time() + 3600, 'hourly', 'nota_github_refresh');
 echo 'ok';`);
-const landedAt = () => frame.evaluate(() => ({ path: location.pathname, search: location.search, hash: location.hash, form: !!document.querySelector("#join .beta-form") }));
+const landedAt = () => frame.evaluate(() => ({ path: location.pathname, search: location.search, hash: location.hash, files: document.querySelectorAll("#download a.dl-file").length }));
 frame = await goto("/releases/?as_visitor=1");
 let landed = await landedAt();
-check("gone: the old release notes address leads to the band's sign-up, with no beta page", !/releases/.test(landed.path) && /\/$/.test(landed.path) && landed.hash === "#join" && landed.form, JSON.stringify(landed));
+check("gone: the old release notes address leads to the downloads", !/releases/.test(landed.path) && /\/$/.test(landed.path) && landed.hash === "#download" && landed.files === 8, JSON.stringify(landed));
 const stub = (await runPhp("the old shortcode", `<?php require_once '/wordpress/wp-load.php'; echo do_shortcode('[nota_releases]');`)).text.trim();
-check("gone: a page still holding [nota_releases] shows a sign-up button instead", /<a class="button button--primary" href="[^"]*#join">/.test(stub) && !/nota_releases/.test(stub), stub.slice(0, 200));
+check("gone: a page still holding [nota_releases] shows a download button instead", /<a class="button button--primary" href="[^"]*#download">/.test(stub) && !/nota_releases/.test(stub), stub.slice(0, 200));
 frame = await goto("/releases/?lang=am&as_visitor=1");
 landed = await landedAt();
-check("gone: and in Amharic, to the Amharic band", /\/$/.test(landed.path) && new URLSearchParams(landed.search).get("lang") === "am" && landed.hash === "#join", JSON.stringify(landed));
+check("gone: and in Amharic, to the Amharic downloads", /\/$/.test(landed.path) && new URLSearchParams(landed.search).get("lang") === "am" && landed.hash === "#download", JSON.stringify(landed));
 
 frame = await goto("/wp-admin/index.php");
 const forgot = JSON.parse((await runPhp("look for 1.4.0's GitHub copy", `<?php require_once '/wordpress/wp-load.php'; echo wp_json_encode(array('option' => get_option('nota_github_releases'), 'job' => wp_next_scheduled('nota_github_refresh')));`)).text);
 check("gone: the first admin page forgets the copy of GitHub's releases and its hourly job", forgot.option === false && forgot.job === false, JSON.stringify(forgot));
 const firstBox = await frame.evaluate(() => ({ old: !!document.querySelector("#nota_downloads"), box: document.querySelector("#nota_beta")?.innerText ?? "", html: document.documentElement.outerHTML }));
-check("dashboard: the Nota beta box, which says the form is in the band while there's no beta page", !firstBox.old && /Signed up\s*0/.test(firstBox.box) && /No page uses the Beta sign-up template/.test(firstBox.box) && !notices(firstBox.html), firstBox.box.replace(/\s+/g, " ").slice(0, 300));
+check("dashboard: the Nota beta box, which says nowhere takes sign-ups while there's no beta page", !firstBox.old && /Signed up\s*0/.test(firstBox.box) && /Nowhere to sign up/.test(firstBox.box) && !notices(firstBox.html), firstBox.box.replace(/\s+/g, " ").slice(0, 300));
 
 /* --- Visits ---------------------------------------------------------------------------- */
 
@@ -664,11 +669,12 @@ const tracking = await frame.evaluate(() => {
     host: location.hostname,
     cf: cf && cf.getAttribute("data-cf-beacon"),
     events: document.querySelectorAll("[data-umami-event]").length,
+    downloads: [...document.querySelectorAll('#download a[data-umami-event="Download"]')].map((a) => a.dataset.umamiEventPlatform),
   };
 });
 check("analytics: Umami's script, with the ID cleaned up, this site's domains and Do Not Track", !!tracking.umami && tracking.umami.src === "https://cloud.umami.is/script.js" && tracking.umami.id === FAKE_UMAMI && tracking.umami.domains.split(",").includes(tracking.host) && tracking.umami.dnt === "true" && tracking.umami.defer, JSON.stringify(tracking.umami));
 check("analytics: Cloudflare's beacon, with the token picked out of a pasted snippet", tracking.cf === '{"token":"0123456789abcdef0123456789abcdef"}', String(tracking.cf));
-check("analytics: no link is counted as a click: a sign-up counts when it happens", tracking.events === 0, String(tracking.events));
+check("analytics: only the eight download links count as clicks, each with its build", tracking.events === 8 && tracking.downloads.length === 8 && new Set(tracking.downloads).size === 8, tracking.downloads.join(" "));
 
 await frame.waitForFunction(() => !!window.umami, null, { timeout: 30_000 }).catch(() => note("Umami's script did not load"));
 for (let i = 0; i < 20 && !umamiSent.some((sent) => sent?.type === "event" && !sent.payload?.name); i += 1) await page.waitForTimeout(500);
@@ -827,24 +833,10 @@ const postBeta = (frame, fields, headers = {}) => frame.evaluate(async ([entries
 }, [fields, headers]);
 const tester = (n, extra = {}) => ({ nota_beta_name: `Tester ${n}`, nota_beta_email: `tester${n}@example.com`, nota_beta_telegram: `tester_${n}`, "nota_beta_devices[]": ["linux"], nota_beta_consent: "1", ...extra });
 
-/* With no beta page, the home page's band holds the form, and thanks there. */
+/* Since 1.6.0 the home page holds no sign-up form: the downloads took the band's place. */
 frame = await goto("/?as_visitor=1");
-await asVisitorForm(frame);
-await frame.locator("#beta-name").fill("Band Tester");
-await frame.locator("#beta-email").fill("band@example.com");
-await frame.locator("#beta-telegram").fill("band_tester");
-await tick(frame, "beta-device-linux");
-await tick(frame, "beta-consent");
-frame = await submitBeta(frame);
-const joined = await betaFacts(frame);
-const joinedRows = await betaRows();
-const joinedLinks = await frame.evaluate(() => [...document.querySelectorAll("#join .beta-done__links a")].map((a) => a.getAttribute("href")));
-check("band: a sign-up from the home page is kept, and thanked in the band", joined.done === "You're on the list." && /\?thanks=1.*#signed-up$/.test(joined.url) && !/\/beta\//.test(joined.url) && joinedRows.rows.length === 1 && joinedRows.rows[0].email === "band@example.com", `${joined.done} ${joined.url} ${joinedRows.rows.length}`);
-check("band: the thank-you there links back to the form, not to the page it's on", joinedLinks.length === 1 && /#signup$/.test(joinedLinks[0]), joinedLinks.join(" "));
-for (let i = 0; i < 20 && !umamiSent.some((sent) => sent?.payload?.name === "Beta sign-up"); i += 1) await page.waitForTimeout(500);
-check("band: Umami counts that sign-up too", umamiSent.some((sent) => sent?.payload?.name === "Beta sign-up" && sent.payload?.website === FAKE_UMAMI), umamiSent.map((sent) => sent?.payload?.name ?? "pageview").join(", "));
-await shootPart("landing-band-thanks", "#join", 1440);
-await page.setViewportSize({ width: 1440, height: 900 });
+const homeForm = await frame.evaluate(() => !!document.querySelector("#join, .beta-form"));
+check("band: with no beta page, the home page has no sign-up form", !homeForm);
 umamiSent.length = 0;
 await runPhp("forget the band's sign-up", `<?php require_once '/wordpress/wp-load.php';
 foreach (get_posts(array('post_type'=>'nota_beta_tester','post_status'=>'any','posts_per_page'=>-1,'fields'=>'ids')) as $id) { wp_delete_post($id, true); }
@@ -857,27 +849,28 @@ wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>
 wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'Testers','post_name'=>'testers','post_content'=>'<!-- wp:shortcode -->[nota_beta_signup]<!-- /wp:shortcode -->'));
 echo 'ok';`);
 
-/* With a beta page, every sign-up button goes there instead, in the page's language. */
-for (const [lang, query, target] of [["en", "/?as_visitor=1", /\/beta\/$/], ["am", "/?lang=am&as_visitor=1", /\/beta\/\?lang=am$/]]) {
-  frame = await goto(query);
-  const facts = await frame.evaluate((sel) => ({ signup: [...document.querySelectorAll(sel)].map((a) => a.getAttribute("href")), form: !!document.querySelector("#join .beta-form"), steps: document.querySelectorAll("#join .beta__steps li").length, links: [...document.querySelectorAll("a[href]")].map((a) => a.href), html: document.documentElement.outerHTML }), SIGNUP);
-  check(`band ${lang}: with a beta page, all six sign-up buttons go to it, and the band explains instead`, facts.signup.length === 6 && facts.signup.every((href) => target.test(href)) && !facts.form && facts.steps === 3 && !notices(facts.html), facts.signup.join(" "));
-  check(`band ${lang}: still no link to GitHub or a download`, gone(facts.links).length === 0, gone(facts.links).join(" "));
+/* With a beta page, the landing page still sends its buttons to the downloads; only the
+   beta page itself signs people up. */
+for (const lang of ["en", "am"]) {
+  frame = await goto(lang === "en" ? "/?as_visitor=1" : "/?lang=am&as_visitor=1");
+  const facts = await frame.evaluate((sel) => ({ signup: [...document.querySelectorAll(sel)].map((a) => a.getAttribute("href")), band: !!document.querySelector("#join, .beta-form"), links: [...document.querySelectorAll("a[href]")].map((a) => a.href), html: document.documentElement.outerHTML }), SIGNUP);
+  check(`band ${lang}: with a beta page, the five buttons still go to the downloads, and there is no band`, facts.signup.length === 5 && facts.signup.every((href) => href === "#download") && !facts.band && !notices(facts.html), facts.signup.join(" "));
+  check(`band ${lang}: no link to GitHub or release notes, and files only from the release folder`, gone(facts.links).length === 0, gone(facts.links).join(" "));
   if (lang === "en") {
-    await axe(frame, "landing with the beta band explaining");
-    await shootPart("landing-band-en", "#join", 1440);
+    await axe(frame, "landing with the downloads");
+    await shootPart("landing-download-en", "#download", 1440);
     await page.setViewportSize({ width: 1440, height: 900 });
   }
 }
 frame = await goto("/whats-new/?as_visitor=1");
 landed = await landedAt();
-check("gone: an old release notes page now leads to the beta page", /\/beta\/$/.test(landed.path), JSON.stringify(landed));
+check("gone: an old release notes page leads to the downloads, beta page or not", /\/$/.test(landed.path) && landed.hash === "#download", JSON.stringify(landed));
 frame = await goto("/releases/?lang=am&as_visitor=1");
 landed = await landedAt();
-check("gone: /releases/ in Amharic leads to the Amharic beta page", /\/beta\/$/.test(landed.path) && new URLSearchParams(landed.search).get("lang") === "am", JSON.stringify(landed));
+check("gone: /releases/ in Amharic leads to the Amharic downloads", /\/$/.test(landed.path) && landed.hash === "#download" && new URLSearchParams(landed.search).get("lang") === "am", JSON.stringify(landed));
 frame = await goto("/release-notes/?as_visitor=1");
 landed = await landedAt();
-check("gone: so does /release-notes/", /\/beta\/$/.test(landed.path), JSON.stringify(landed));
+check("gone: so does /release-notes/", /\/$/.test(landed.path) && landed.hash === "#download", JSON.stringify(landed));
 frame = await goto("/beta/?as_visitor=1");
 const ownCta = await frame.evaluate(() => document.querySelector(".site-header__cta")?.getAttribute("href"));
 check("beta: on the beta page, the header's button goes to its own form", ownCta === "#signup", String(ownCta));
@@ -1092,7 +1085,7 @@ sent = await postBeta(frame, tester(20));
 check("beta: closed, the page says so and keeps nothing", !!beta.closed && beta.fields.length === 0 && sent.closed && !sent.done && (await betaRows()).rows.length === 9, `${beta.closed} / ${JSON.stringify(sent)}`);
 frame = await goto("/?as_visitor=1");
 const shut = await frame.evaluate((sel) => ({ signup: [...document.querySelectorAll(sel)].map((a) => a.getAttribute("href")), closed: !!document.querySelector("#join .beta-closed"), html: document.documentElement.outerHTML }), SIGNUP);
-check("beta: closed, the landing page has no sign-up button, and its band says sign-ups are closed", shut.signup.length === 0 && shut.closed && !notices(shut.html), `${shut.signup.join(" ")} closed ${shut.closed}`);
+check("beta: closed, the landing page keeps its download buttons, with no band", shut.signup.length === 5 && shut.signup.every((href) => href === "#download") && !shut.closed && !notices(shut.html), `${shut.signup.join(" ")} closed ${shut.closed}`);
 await customize({ nota_beta_open: true, nota_beta_notify: false });
 frame = await goto("/beta/?as_visitor=1");
 sent = await postBeta(frame, tester(21));
@@ -1521,7 +1514,7 @@ for (const [path, name, expected] of others) {
   frame = await goto(`${path}${path.includes("?") ? "&" : "?"}as_visitor=1`);
   const seen = await frame.evaluate(() => ({ text: document.body.innerText, html: document.documentElement.outerHTML, h1: getComputedStyle(document.querySelector("h1") ?? document.body).color, cta: document.querySelector(".site-header__cta")?.getAttribute("href"), links: [...document.querySelectorAll("a[href]")].map((a) => a.href) }));
   check(`${name} renders`, expected.test(seen.text), seen.text.slice(0, 60).replace(/\s+/g, " "));
-  check(`${name}: the header's sign-up goes to the beta page, and nothing to GitHub or a download`, /\/beta\/$/.test(seen.cta ?? "") && gone(seen.links).length === 0, `${seen.cta} ${gone(seen.links).join(" ")}`);
+  check(`${name}: the header's button goes to the home page's downloads, and nothing to GitHub or release notes`, /\/#download$/.test(seen.cta ?? "") && gone(seen.links).length === 0, `${seen.cta} ${gone(seen.links).join(" ")}`);
   check(`${name}: no PHP notices`, !/<b>(Warning|Notice|Deprecated|Fatal error)<\/b>/.test(seen.html), (seen.html.match(/<b>(Warning|Notice|Deprecated|Fatal error)<\/b>.{0,200}/) || [""])[0]);
   await shoot(`other-${name}-desktop`, 1280, false);
   await shoot(`other-${name}-phone`, 390, false);

@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$nota_signup = nota_beta_url();
+$nota_get = nota_download_url();
 ?>
 <section class="hero" aria-labelledby="hero-title">
 	<div class="wrap hero__grid">
@@ -22,8 +22,8 @@ $nota_signup = nota_beta_url();
 		<div class="hero__side">
 			<?php nota_field( 'hero_text', 'p', 'hero__text' ); ?>
 			<div class="hero__actions">
-				<?php if ( '' !== $nota_signup ) : ?>
-					<a class="button button--primary" href="<?php echo esc_url( $nota_signup ); ?>"><?php nota_text( 'cta_signup' ); ?></a>
+				<?php if ( '' !== $nota_get ) : ?>
+					<a class="button button--primary" href="<?php echo esc_url( $nota_get ); ?>"><?php nota_text( 'cta_download' ); ?></a>
 				<?php endif; ?>
 				<?php if ( '' !== nota_t( 'hero_secondary' ) ) : ?>
 					<a class="button button--quiet" href="#speech">

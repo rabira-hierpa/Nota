@@ -17,13 +17,15 @@ are no required plugins.
 Change the words, links and pictures under Appearance, Customize, Nota landing
 page. Each piece of text has an English and an Amharic field.
 
-Nota is in beta, so the site has no downloads and no links to the source: every
-button asks people to sign up as a beta tester. The buttons go to the page that
-uses the Nota beta sign-up template, or a page at /beta/, or, with no such page, to
-the band after the phones on the home page, which then holds the form. Old
-addresses of the release notes page, such as /releases/, lead to the same place.
-Sign-ups can be closed under Appearance, Customize, Nota landing page, Beta
-sign-up page, Take sign-ups, and the buttons go with them.
+Since 1.6.0 (Nota 1.0) the buttons go to the download section after the phones,
+which links to the files for the version set under Appearance, Customize, Nota
+landing page, Links: Latest version, in the folder set beside it (Where the
+downloads are). Change the version there when a release is out; the files keep
+their names. The site still links to no source code. The beta sign-up page keeps
+working at the page that uses the Nota beta sign-up template, or a page at /beta/,
+but the home page no longer links to it. Old addresses of the release notes page,
+such as /releases/, lead there too. Sign-ups can be closed under Appearance,
+Customize, Nota landing page, Beta sign-up page, Take sign-ups.
 
 Sign-ups are listed under Beta testers in wp-admin, where they can be marked as
 having the beta link, downloaded as a CSV, or sent to the trash. Email testers

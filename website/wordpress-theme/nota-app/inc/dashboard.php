@@ -86,14 +86,9 @@ function nota_dashboard_widget() {
 			'<p>Sign-ups are closed, so the site shows no sign-up buttons. <a href="%s">Open them</a>.</p>',
 			esc_url( admin_url( 'customize.php?autofocus[section]=nota_copy_beta' ) )
 		);
-	} elseif ( ! nota_beta_page_id() && '' === nota_beta_url() ) {
-		printf(
-			'<p><strong>Nowhere to sign up:</strong> no page uses the Beta sign-up template, and the home page shows no landing page or has its beta band emptied, so the site shows no sign-up buttons. <a href="%s">Add a page</a> with the Beta sign-up template.</p>',
-			esc_url( admin_url( 'post-new.php?post_type=page' ) )
-		);
 	} elseif ( ! nota_beta_page_id() ) {
 		printf(
-			'<p>No page uses the Beta sign-up template, so the form is on the home page, in the band after the phones. <a href="%s">Add a page</a> with that template to give it its own address.</p>',
+			'<p><strong>Nowhere to sign up:</strong> no page uses the Beta sign-up template. Since 1.6.0 the home page shows the downloads instead of the beta band, so only that page takes sign-ups. <a href="%s">Add a page</a> with the Beta sign-up template.</p>',
 			esc_url( admin_url( 'post-new.php?post_type=page' ) )
 		);
 	}
