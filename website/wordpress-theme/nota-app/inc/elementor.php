@@ -90,7 +90,7 @@ function nota_is_stripped_asset( $assets, $handle, $depth = 0 ) {
 
 /**
  * Removes other people's page-builder and block styles from the landing page and
- * the release notes page, which the theme builds itself. A kit that styles every h1
+ * the beta sign-up page, which the theme builds itself. A kit that styles every h1
  * would otherwise restyle them, and a visitor would pay for Elementor's files on a
  * page that uses none of them.
  *
@@ -144,7 +144,7 @@ function nota_landing_body_classes( $classes ) {
 			$kept[] = $class;
 		}
 	}
-	$kept[] = nota_is_landing() ? 'nota-landing' : 'nota-releases';
+	$kept[] = nota_is_landing() ? 'nota-landing' : 'nota-page';
 	return $kept;
 }
 add_filter( 'body_class', 'nota_landing_body_classes', 9999 );

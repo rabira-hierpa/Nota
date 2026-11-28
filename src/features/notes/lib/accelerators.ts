@@ -74,3 +74,45 @@ export function matchesAccelerator(press: KeyPress, accelerator: string, mac: bo
     press.altKey === wanted.altKey
   );
 }
+
+/** Keys that aren't letters, digits or F-keys, by physical code, as accelerators name them. */
+const CODE_KEYS: Record<string, string> = {
+  Space: "Space",
+  Minus: "-",
+  Equal: "=",
+  BracketLeft: "[",
+  BracketRight: "]",
+  Backslash: "\\",
+  Semicolon: ";",
+  Quote: "'",
+  Comma: ",",
+  Period: ".",
+  Slash: "/",
+  Backquote: "`",
+};
+
+function keyFromCode(code: string): string | null {
+  if (/^Key[A-Z]$/.test(code)) return code.slice("Key".length);
+  if (/^Digit\d$/.test(code)) return code.slice("Digit".length);
+  if (/^F(?:[1-9]|1\d|2[0-4])$/.test(code)) return code;
+  return CODE_KEYS[code] ?? null;
+}
+
+/**
+ * The accelerator a key press spells, for recording a shortcut: ⌘ on a Mac
+ * and Ctrl elsewhere become CmdOrCtrl. Null while only modifiers are down,
+ * or for a key a shortcut can't end in.
+ */
+export function acceleratorFromPress(press: KeyPress, mac: boolean): string | null {
+  const key = keyFromCode(press.code);
+  if (!key) return null;
+  const command = mac ? press.metaKey : press.ctrlKey;
+  const parts = [
+    command ? "CmdOrCtrl" : null,
+    mac && press.ctrlKey ? "Ctrl" : null,
+    press.altKey ? "Alt" : null,
+    press.shiftKey ? "Shift" : null,
+    !mac && press.metaKey ? "Super" : null,
+  ].filter((part): part is string => part !== null);
+  return [...parts, key].join("+");
+}

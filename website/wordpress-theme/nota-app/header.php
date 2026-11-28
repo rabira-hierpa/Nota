@@ -20,8 +20,12 @@ $nota_lang = nota_lang();
 <a class="skip-link" href="#content"><?php echo esc_html( nota_ui( 'skip' ) ); ?></a>
 <?php
 // Elementor Pro's Theme Builder may replace the header, but not on the theme's own pages
-// (landing, releases, beta), which leave Elementor's styles and scripts out.
+// (landing, beta), which leave Elementor's styles and scripts out.
 if ( nota_is_bilingual() || ! function_exists( 'elementor_theme_do_location' ) || ! elementor_theme_do_location( 'header' ) ) :
+	// The beta page's own button stays its form; everywhere else it's the downloads.
+	$nota_on_beta = nota_is_beta();
+	$nota_get     = $nota_on_beta ? nota_beta_url() : nota_download_url();
+	$nota_cta     = $nota_on_beta ? 'cta_signup' : 'cta_download';
 	?>
 <header class="site-header">
 	<div class="wrap site-header__row">
@@ -67,8 +71,8 @@ if ( nota_is_bilingual() || ! function_exists( 'elementor_theme_do_location' ) |
 				<span class="theme-toggle__moon"><?php echo nota_icon( 'moon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A file shipped with the theme. ?></span>
 			</button>
 
-			<?php if ( nota_landing_enabled() ) : ?>
-				<a class="button button--primary site-header__cta" href="<?php echo esc_url( nota_section_url( 'download' ) ); ?>"><?php nota_text( 'cta_download' ); ?></a>
+			<?php if ( '' !== $nota_get ) : ?>
+				<a class="button button--primary site-header__cta" href="<?php echo esc_url( $nota_get ); ?>"><?php nota_text( $nota_cta ); ?></a>
 			<?php endif; ?>
 
 			<details class="menu-sheet">
@@ -97,8 +101,8 @@ if ( nota_is_bilingual() || ! function_exists( 'elementor_theme_do_location' ) |
 						}
 						?>
 					</ul>
-					<?php if ( nota_landing_enabled() ) : ?>
-						<a class="button button--primary" href="<?php echo esc_url( nota_section_url( 'download' ) ); ?>"><?php nota_text( 'cta_download' ); ?></a>
+					<?php if ( '' !== $nota_get ) : ?>
+						<a class="button button--primary" href="<?php echo esc_url( $nota_get ); ?>"><?php nota_text( $nota_cta ); ?></a>
 					<?php endif; ?>
 				</nav>
 			</details>

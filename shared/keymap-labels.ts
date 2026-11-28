@@ -24,6 +24,7 @@ const COMMANDS_AM: Record<CommandId, string> = {
   recordVoiceNote: "የድምፅ ማስታወሻ ቅረጽ (ለማቆም እንደገና)",
   importAudio: "ቅጂን ወደ ጽሑፍ ቀይር…",
   dictate: "በማስታወሻው ውስጥ በድምፅ ጻፍ (ለማቆም እንደገና)",
+  dictateAnywhere: "በማንኛውም መተግበሪያ ውስጥ በድምፅ ጻፍ (ለማቆም እንደገና)",
   toggleSidebar: "የጎን አሞሌውን አሳይ ወይም ደብቅ",
   zenMode: "የትኩረት ሁነታ",
   showShortcuts: "የቁልፍ ሰሌዳ አቋራጮች",

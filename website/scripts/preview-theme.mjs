@@ -6,7 +6,7 @@
  *
  * The page runs WordPress in the browser tab (WordPress Playground) and hands it
  * the zip from website/dist, so the zip never leaves this machine. It adds the
- * /beta/ and /releases/ pages, which the theme fills in by themselves. Each reload is a
+ * /beta/ page, which the theme fills in by itself. Each reload is a
  * new throwaway site with the newest zip, signed in as its admin. Edits made in it
  * are lost on reload. It needs a network connection, for WordPress itself.
  */
@@ -78,7 +78,7 @@ const PAGE = `<!doctype html>
           },
           {
             step: "runPHP",
-            code: "<?php require_once '/wordpress/wp-load.php'; update_option('permalink_structure', '/%postname%/'); foreach (array('beta' => 'Beta', 'releases' => 'Release notes') as $slug => $title) { if (!get_page_by_path($slug)) { wp_insert_post(array('post_type' => 'page', 'post_status' => 'publish', 'post_title' => $title, 'post_name' => $slug)); } } flush_rewrite_rules();",
+            code: "<?php require_once '/wordpress/wp-load.php'; update_option('permalink_structure', '/%postname%/'); foreach (array('beta' => 'Beta') as $slug => $title) { if (!get_page_by_path($slug)) { wp_insert_post(array('post_type' => 'page', 'post_status' => 'publish', 'post_title' => $title, 'post_name' => $slug)); } } flush_rewrite_rules();",
           },
         ],
       },

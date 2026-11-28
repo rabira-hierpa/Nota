@@ -5,7 +5,7 @@ interface OnboardingMicrophoneProps {
   words: Messages["onboarding"]["microphone"];
 }
 
-/** Choosing the microphone, and the two ways to speak a note. */
+/** Choosing the microphone, and the ways to speak: a note, into a note, or into any app. */
 export function OnboardingMicrophone({ words }: OnboardingMicrophoneProps) {
   return (
     <div className="space-y-3 text-[13px] leading-5">
@@ -19,6 +19,10 @@ export function OnboardingMicrophone({ words }: OnboardingMicrophoneProps) {
         <li>
           <strong className="text-ink">{words.dictate}</strong>
           {words.dictateHint}
+        </li>
+        <li>
+          <strong className="text-ink">{words.anywhere}</strong>
+          {words.anywhereHint}
         </li>
       </ul>
     </div>

@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <application>
+        <!-- Feeds a WAV file to the floating mic, for testing on an emulator (DebugDictation.kt). -->
+        <receiver android:name=".floatingmic.DebugDictation" android:exported="true" />
+    </application>
 </manifest>

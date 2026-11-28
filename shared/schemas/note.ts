@@ -22,13 +22,15 @@ const MAX_EXPORT_LENGTH = MAX_NOTE_HTML_LENGTH + 20_000;
 /** Dictation sends speech up to each pause; the segmenter cuts long stretches well before this. */
 export const MAX_CLIP_DURATION_MS = 60_000;
 /** A WAV header alone is 44 bytes; anything that small carries no audio. */
-const WAV_HEADER_BYTES = 44;
-const WAV_BYTES_PER_SECOND = 32_000;
+export const WAV_HEADER_BYTES = 44;
+/** 16 kHz mono 16-bit PCM. */
+export const WAV_BYTES_PER_SECOND = 32_000;
 const MAX_CLIP_BYTES = WAV_HEADER_BYTES + (MAX_CLIP_DURATION_MS / 1000) * WAV_BYTES_PER_SECOND;
 
 export const noteIdSchema = z.uuid();
 
-function wavSchema(maxBytes: number) {
+/** A 16 kHz mono WAV that has some audio in it and stays under `maxBytes`. */
+export function wavSchema(maxBytes: number) {
   return z
     .instanceof(Uint8Array)
     .refine(

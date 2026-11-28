@@ -1,7 +1,8 @@
 // electron-builder afterPack hook (before signing). Built-in Hohe needs ONNX
 // Runtime's native binding for the target system; where onnxruntime-node has
 // none (Intel Macs), the models and the runtime's JavaScript are dead weight:
-// drop them. Where it ships, it must carry its licences (checkLicences).
+// drop them. Where it ships, it must carry its licences (checkLicences). A Mac
+// package must also carry the key listener that hold-to-talk dictation uses.
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +22,10 @@ export function afterPack(context) {
     platform === "darwin"
       ? path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, "Contents", "Resources")
       : path.join(context.appOutDir, "resources");
+  // Holding fn (or another key) to dictate needs it: npm run build makes it, with Xcode's tools.
+  if (platform === "darwin" && !existsSync(path.join(resources, "native", "nota-key-listener"))) {
+    throw new Error("The package lacks native/nota-key-listener: run npm run build on a Mac with Xcode's command line tools.");
+  }
   const runtime = path.join(resources, "node_modules", "onnxruntime-node");
   const native = path.join(runtime, "bin", "napi-v6", platform, Arch[context.arch]);
   if (existsSync(path.join(native, "onnxruntime_binding.node"))) {

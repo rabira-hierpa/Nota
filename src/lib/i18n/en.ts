@@ -314,7 +314,57 @@ export const en = {
     unavailable: "Speech unavailable",
     none: "No speech model",
   },
-  shortcuts: { title: "Keyboard shortcuts" },
+  shortcuts: { title: "Keyboard shortcuts", off: "Off", hold: (key: string) => `Hold ${key}` },
+  /** Dictation into other apps: its Settings section. */
+  anywhere: {
+    title: "Dictate in any app",
+    enable: "Turn on dictation in every app",
+    description: "Speak in any app, and Nota types the text where your cursor is. Nothing leaves this computer.",
+    holdKey: "Hold to talk",
+    holdHint: "Hold the key and speak; let go, and Nota types what you said.",
+    holdKeys: {
+      Fn: "fn (🌐)",
+      RightCommand: "Right ⌘",
+      RightOption: "Right ⌥",
+      RightControl: "Right ⌃",
+      RightShift: "Right ⇧",
+    },
+    holdOff: "Off",
+    shortcut: "Shortcut",
+    handsFree: "Hands-free shortcut",
+    toggleHint: "Press it to start, and again to stop.",
+    change: "Click, then press a new shortcut",
+    pressKeys: "Press the keys…",
+    recordHintMac: "Hold ⌘, ⌃ or ⌥ and press a key. Esc keeps the old one.",
+    recordHintOther: "Hold Ctrl, Alt or the Windows key and press a key. Esc keeps the old one.",
+    needsModifierMac: "Add ⌘, ⌃ or ⌥ (or use an F key), so ordinary typing stays free.",
+    needsModifierOther: "Add Ctrl, Alt or the Windows key (or use an F key), so ordinary typing stays free.",
+    keepNotes: "Keep each dictation as a voice note",
+    needsPermission:
+      "To type into other apps, Nota needs Accessibility access. Until then, the text is copied for you to paste.",
+    holdNeedsPermission:
+      "To notice the key you hold in other apps, and to type there, Nota needs Accessibility access.",
+    openPermission: "Allow in Accessibility settings",
+    fnTaken:
+      "macOS acts on the 🌐 fn key too. In Keyboard settings, set “Press 🌐 key to” to “Do Nothing”, so letting go of fn only types your words.",
+    openKeyboard: "Open Keyboard settings",
+    needsTool:
+      "To type into other apps, install xdotool (X11), or wtype or ydotool (Wayland). Until then, the text is copied for you to paste.",
+  },
+  /** The floating pill that listens while dictating into another app. */
+  pill: {
+    label: "Dictation",
+    starting: "Starting…",
+    listening: "Listening",
+    cancel: "Cancel dictation (Esc)",
+    transcribing: "Transcribing…",
+    pasted: "Pasted",
+    copied: (keys: string) => `Copied. Press ${keys} to paste it.`,
+    copiedPermission: (keys: string) =>
+      `Copied: press ${keys}. To paste for you, Nota needs Accessibility access (see Settings).`,
+    copiedNoTool: (keys: string) => `Copied: press ${keys}. Install xdotool, wtype or ydotool so Nota can paste for you.`,
+    empty: "No words came through. Try again, a little closer to the microphone.",
+  },
   onboarding: {
     guide: "Setup guide",
     stepsLabel: "Steps",
@@ -351,6 +401,8 @@ export const en = {
       recordHint: " (microphone above the note list, ⌘⇧R): a voice note, transcribed after you stop.",
       dictate: "Dictate",
       dictateHint: " (in a note, ⌘⇧D): the words appear at the cursor after each pause.",
+      anywhere: "Dictate in any app",
+      anywhereHint: " (hold fn in any app, or press ⌘⇧Space): speak, let go, and the text is typed where your cursor is.",
     },
     writing: {
       intro: "Type Markdown and it turns into formatting as you write:",

@@ -1,6 +1,10 @@
 import { commandIdSchema } from "@shared/keymap";
 import { setupEventSchema } from "@shared/schemas/engine";
+import { noteSchema } from "@shared/schemas/note";
+import { pillCommandSchema } from "@shared/schemas/system-dictation";
 import type { SetupEvent } from "@shared/types/engine";
+import type { Note } from "@shared/types/note";
+import type { PillCommand } from "@shared/types/system-dictation";
 import type { CommandId } from "@shared/keymap";
 import type { DesktopApi } from "@shared/types/desktop-api";
 import type { Result } from "@shared/types/result";
@@ -44,6 +48,26 @@ export function subscribeToSetup(listener: (event: SetupEvent) => void): () => v
   if (!events) return () => undefined;
   return events.onSetupEvent((event) => {
     const parsed = setupEventSchema.safeParse(event);
+    if (parsed.success) listener(parsed.data);
+  });
+}
+
+/** The dictation pill's orders from main: start listening, stop and send, or cancel. */
+export function subscribeToPillCommands(listener: (command: PillCommand) => void): () => void {
+  const events = typeof window === "undefined" ? undefined : window.desktopEvents;
+  if (!events) return () => undefined;
+  return events.onPillCommand((command) => {
+    const parsed = pillCommandSchema.safeParse(command);
+    if (parsed.success) listener(parsed.data);
+  });
+}
+
+/** Notes main made itself (a dictation kept as a note), checked like anything from another process. */
+export function subscribeToAddedNotes(listener: (note: Note) => void): () => void {
+  const events = typeof window === "undefined" ? undefined : window.desktopEvents;
+  if (!events) return () => undefined;
+  return events.onNoteAdded((note) => {
+    const parsed = noteSchema.safeParse(note);
     if (parsed.success) listener(parsed.data);
   });
 }

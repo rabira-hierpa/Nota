@@ -18,6 +18,10 @@ export const HANDLER_ERRORS = {
   generic: "Something went wrong. Try again.",
 } as const;
 
+export const DICTATION_ERRORS = {
+  shortcutTaken: "Another app already uses that shortcut. Pick another one.",
+} as const;
+
 export const ENGINE_MESSAGES = {
   notRunning: "VoiceStudio isn't running. Open VoiceStudio, wait for its engine to start, then try again.",
   timedOut: "VoiceStudio took too long to answer. Try a shorter recording.",

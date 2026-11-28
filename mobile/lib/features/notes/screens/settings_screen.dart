@@ -2,19 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../app/app_scope.dart';
-import '../../../app/theme.dart';
-import '../../../l10n/messages.dart';
-import '../../settings/settings_store.dart';
-import '../../speech/screens/speech_models_screen.dart';
-import '../logic/format.dart';
-import '../logic/sections.dart';
+import 'package:nota/app/app_scope.dart';
+import 'package:nota/app/theme.dart';
+import 'package:nota/l10n/messages.dart';
+import 'package:nota/features/settings/settings_store.dart';
+import 'package:nota/features/speech/floating_mic/floating_mic_settings.dart';
+import 'package:nota/features/speech/screens/speech_models_screen.dart';
+import 'package:nota/features/speech/widgets/floating_mic_tile.dart';
+import 'package:nota/features/notes/logic/format.dart';
+import 'package:nota/features/notes/logic/sections.dart';
 
 /// The app's version, as in pubspec.yaml (keep the two in step).
 const appVersion = '0.1.0';
 
 /// Settings: the interface language, the calendar dates are shown in, light
-/// or dark, the speech models, and about Nota. Each choice applies at once.
+/// or dark, the speech models and the floating mic (Android), and about Nota. Each choice applies at once.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -71,6 +73,7 @@ class SettingsScreen extends StatelessWidget {
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SpeechModelsScreen())),
                 ),
               ),
+              if (FloatingMicSettings.isSupported) const FloatingMicTile(),
               _Heading(words.about),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),

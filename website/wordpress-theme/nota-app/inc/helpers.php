@@ -59,6 +59,31 @@ function nota_lang_url( $lang ) {
 }
 
 /**
+ * Pages built by the theme that each have an English and an Amharic version: the
+ * landing page and the beta sign-up page.
+ *
+ * @return bool
+ */
+function nota_is_bilingual() {
+	return nota_is_landing() || nota_is_beta();
+}
+
+/**
+ * This page's address in a language: the landing page, or the beta sign-up page
+ * with ?lang when that isn't the site's own language.
+ *
+ * @param string $lang 'am' or 'en'.
+ * @return string
+ */
+function nota_page_lang_url( $lang ) {
+	if ( ! nota_is_beta() ) {
+		return nota_lang_url( $lang );
+	}
+	$url = get_permalink( get_queried_object_id() );
+	return nota_base_lang() === $lang ? $url : add_query_arg( 'lang', $lang, $url );
+}
+
+/**
  * A piece of copy in the current language, as stored. Empty means hidden.
  *
  * @param string $key Field key from nota_content_sections().
@@ -333,67 +358,6 @@ function nota_shot( $name, $alt, $args = array() ) {
 }
 
 /**
- * The download groups, each with its files, working links and the build each is.
- *
- * @return array<int, array<string, mixed>>
- */
-function nota_downloads() {
-	$groups = array(
-		array(
-			'os'    => 'mac',
-			'name'  => 'macOS',
-			'icon'  => 'apple-logo',
-			'note'  => 'dl_mac_note',
-			'files' => array(
-				array( 'mac_silicon_url', 'dl_mac_silicon', 'Nota-%s-mac-arm64.dmg', 'mac-arm64' ),
-				array( 'mac_intel_url', 'dl_mac_intel', 'Nota-%s-mac-x64.dmg', 'mac-x64' ),
-			),
-		),
-		array(
-			'os'    => 'win',
-			'name'  => 'Windows',
-			'icon'  => 'windows-logo',
-			'note'  => 'dl_win_note',
-			'files' => array(
-				array( 'win_x64_url', 'dl_win_x64', 'Nota-%s-win-x64-setup.exe', 'win-x64' ),
-				array( 'win_arm_url', 'dl_win_arm', 'Nota-%s-win-arm64-setup.exe', 'win-arm64' ),
-			),
-		),
-		array(
-			'os'    => 'linux',
-			'name'  => 'Linux',
-			'icon'  => 'linux-logo',
-			'note'  => 'dl_linux_note',
-			'files' => array(
-				array( 'linux_x64_url', 'dl_linux_x64', 'Nota-%s-linux-x86_64.AppImage', 'linux-x64' ),
-				array( 'linux_arm_url', 'dl_linux_arm', 'Nota-%s-linux-arm64.AppImage', 'linux-arm64' ),
-			),
-		),
-	);
-
-	$version = nota_opt( 'version' );
-	$base    = untrailingslashit( nota_opt( 'github_url' ) ) . '/releases/download/v' . rawurlencode( $version ) . '/';
-
-	foreach ( $groups as &$group ) {
-		foreach ( $group['files'] as &$file ) {
-			list( $url_key, $copy_key, $pattern, $platform ) = $file;
-
-			$override = nota_opt( $url_key );
-			$file     = array(
-				'url'      => '' !== $override ? $override : $base . sprintf( $pattern, rawurlencode( $version ) ),
-				'label'    => $copy_key,
-				'meta'     => $copy_key . '_meta',
-				'platform' => $platform,
-			);
-		}
-		unset( $file );
-	}
-	unset( $group );
-
-	return $groups;
-}
-
-/**
  * The questions and answers that have both parts filled in.
  *
  * @return array<int, array{q: string, a: string}>
@@ -437,6 +401,98 @@ function nota_nav_items() {
 		'devices'  => 'nav_devices',
 		'faq'      => 'nav_faq',
 	);
+}
+
+/**
+ * Where the download buttons go: the download section of the home page, in this
+ * page's language. Nothing when that section is hidden.
+ *
+ * @return string
+ */
+function nota_download_url() {
+	if ( ! nota_landing_enabled() || '' === trim( nota_t( 'download_title' ) ) ) {
+		return '';
+	}
+	return nota_section_url( 'download' );
+}
+
+/**
+ * The folder that holds this version's files, with a slash at the end.
+ *
+ * @return string
+ */
+function nota_download_folder() {
+	return trailingslashit( nota_opt( 'download_base' ) ) . rawurlencode( nota_opt( 'version' ) ) . '/';
+}
+
+/**
+ * The download groups, each with its files and the build each is. The files keep
+ * electron-builder's and the phone app's names, so only the version changes.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function nota_downloads() {
+	$groups = array(
+		array(
+			'os'    => 'mac',
+			'name'  => 'macOS',
+			'icon'  => 'apple-logo',
+			'note'  => 'dl_mac_note',
+			'files' => array(
+				array( 'dl_mac_silicon', 'Nota-%s-mac-arm64.dmg', 'mac-arm64' ),
+				array( 'dl_mac_intel', 'Nota-%s-mac-x64.dmg', 'mac-x64' ),
+			),
+		),
+		array(
+			'os'    => 'win',
+			'name'  => 'Windows',
+			'icon'  => 'windows-logo',
+			'note'  => 'dl_win_note',
+			'files' => array(
+				array( 'dl_win_x64', 'Nota-%s-win-x64-setup.exe', 'win-x64' ),
+				array( 'dl_win_arm', 'Nota-%s-win-arm64-setup.exe', 'win-arm64' ),
+			),
+		),
+		array(
+			'os'    => 'linux',
+			'name'  => 'Linux',
+			'icon'  => 'linux-logo',
+			'note'  => 'dl_linux_note',
+			'files' => array(
+				array( 'dl_linux_x64', 'Nota-%s-linux-x86_64.AppImage', 'linux-x64' ),
+				array( 'dl_linux_arm', 'Nota-%s-linux-arm64.AppImage', 'linux-arm64' ),
+			),
+		),
+		array(
+			'os'    => 'android',
+			'name'  => 'Android',
+			'icon'  => 'device-mobile',
+			'note'  => 'dl_android_note',
+			'files' => array(
+				array( 'dl_android_arm64', 'Nota-%s-android-arm64-v8a.apk', 'android-arm64' ),
+				array( 'dl_android_v7', 'Nota-%s-android-armeabi-v7a.apk', 'android-armv7' ),
+			),
+		),
+	);
+
+	$folder  = nota_download_folder();
+	$version = rawurlencode( nota_opt( 'version' ) );
+	foreach ( $groups as &$group ) {
+		foreach ( $group['files'] as &$file ) {
+			list( $copy_key, $pattern, $platform ) = $file;
+
+			$file = array(
+				'url'      => $folder . sprintf( $pattern, $version ),
+				'label'    => $copy_key,
+				'meta'     => $copy_key . '_meta',
+				'platform' => $platform,
+			);
+		}
+		unset( $file );
+	}
+	unset( $group );
+
+	return $groups;
 }
 
 /**

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The floating mic: in Accessibility settings, the notification, and the bubble.
+         Words the bubble shows after a dictation come from the app, in its own language. -->
+    <string name="floating_mic_label">Nota floating mic</string>
+    <string name="floating_mic_summary">A mic beside the text box you\'re typing in. Tap or hold it, speak Amharic, and Nota types your words there.</string>
+    <string name="floating_mic_description">Nota\'s floating mic appears when a text box is in use in any app. Tap it to start and stop, or hold it while you speak. Nota turns your Amharic into text on this phone and types it where you were writing.\n\nNota uses this access only to see when a text box is in use and to type your words into it. It reads nothing else on the screen, and nothing leaves your phone.</string>
+    <string name="floating_mic_bubble">Nota mic. Tap to speak, tap again to stop, or hold while you speak.</string>
+    <string name="floating_mic_channel">Floating mic</string>
+    <string name="floating_mic_listening">Nota is listening</string>
+    <string name="floating_mic_writing">Nota is writing what you said</string>
+    <string name="floating_mic_needs_microphone">Nota needs the microphone. Open Nota, and allow it in Settings, Floating mic.</string>
+    <string name="floating_mic_no_microphone">The microphone couldn\'t start. Try again.</string>
+    <string name="floating_mic_copied">Copied. Paste it where you were typing.</string>
+    <string name="floating_mic_failed">Nota couldn\'t write that down. Try again.</string>
+</resources>

@@ -1,0 +1,6 @@
+# Copy to key.properties (git-ignored) and fill in. The keystore lives outside
+# the repository; back it up with its password, or no update can follow.
+storeFile=/Users/you/.nota-signing/nota-release.jks
+storePassword=
+keyAlias=nota
+keyPassword=

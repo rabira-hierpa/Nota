@@ -31,6 +31,14 @@ export const IPC_CHANNELS = {
   getOnboarding: "onboarding:get",
   completeOnboarding: "onboarding:complete",
   setLocale: "app:set-locale",
+  getSystemDictation: "dictation:get-settings",
+  setSystemDictation: "dictation:set-settings",
+  requestPastePermission: "dictation:request-permission",
+  openKeyboardSettings: "dictation:open-keyboard-settings",
+  pauseDictationShortcut: "dictation:pause-shortcut",
+  submitDictation: "dictation:submit",
+  abandonDictation: "dictation:abandon",
+  cancelDictation: "dictation:cancel",
 } as const satisfies Record<keyof DesktopApi, string>;
 
 /** Main → renderer: a menu command (or the system asking to lock the notes). */
@@ -38,3 +46,9 @@ export const COMMAND_CHANNEL = "app:command";
 
 /** Main → renderer: a line of model-setup output, or its end. */
 export const SETUP_CHANNEL = "setup:event";
+
+/** Main → dictation pill: start listening, stop and send, or cancel. */
+export const PILL_CHANNEL = "dictation:pill-command";
+
+/** Main → renderer: a note main made itself (a dictation kept as a note). */
+export const NOTE_ADDED_CHANNEL = "notes:added";

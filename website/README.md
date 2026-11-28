@@ -35,8 +35,16 @@ page from Settings, Reading*. Or reactivate the old theme.
   view the page source and search for `name="description"`. There should be one.
 - **Read the Amharic.** It's a draft that follows the app's own words, and no native
   speaker has reviewed it. Every line can be changed in the Customizer.
-- **The release has a known gap.** The v0.3.0 files carry an incomplete model
-  `NOTICE`. When the corrected release is out, change the version field (below).
+- **Downloads, no source.** Theme 1.5.0 took the downloads off for the beta; 1.6.0
+  (Nota 1.0) brings them back from `https://models.nota.et/releases/<version>/`,
+  set under **Nota landing page, Links** (*Latest version*, *Where the downloads
+  are*). The site still links to no source code. Check your own menus
+  (**Appearance, Menus**) for links you added there yourself.
+- **Saved words win.** A field you once saved in the Customizer keeps your wording
+  when the theme's default changes. If the band of phrases, the desktop text, the
+  second question or the closing band still talk about downloads, type the new
+  wording into that field (the defaults are in `inc/content.php`). Emptying a field
+  hides that text rather than bringing the default back.
 
 ## Change the words and links
 
@@ -46,16 +54,13 @@ Amharic page. Empty a field to hide that text.
 
 | To change | Go to |
 |---|---|
-| Any text | The section's group (Top of the page, Speech, Download...) |
-| All six download links, for a new release | **Links and version, Latest version** (one field, as long as the file names keep their pattern) |
-| One download link | **Links and version**, that file's field |
-| Android or iPhone button | **Links and version**: both are empty and hidden until you add a link, since nothing is published for phones |
-| The phone guide | **Links and version**. It points at the `dev` branch today, because `mobile/README.md` isn't on `main` yet |
+| Any text | The section's group (Top of the page, Speech, Beta band...) |
+| The sign-up button's words, everywhere | **Top menu**, Sign-up button |
+| The contact email and social links | **Links** |
 | A screenshot | **Screenshots**, which replaces it in both languages |
 | Search title and description | **Search and sharing** |
 | Logo and site icon | **Site Identity** |
-| Visit counting, and download numbers on the page | **Visits and downloads** (below) |
-| The release notes page's heading and intro | **Release notes page** (below) |
+| Visit and sign-up counting | **Visits and sign-ups** (below) |
 | The beta sign-up page's words, closing it, the email at each sign-up | **Beta sign-up page** (below) |
 | Extra menu links, such as a blog | **Menus**, the two *optional* locations |
 
@@ -64,25 +69,20 @@ together with a live preview, nobody can break the layout by moving something, a
 keeps out of Elementor's way. Blocks would have meant two pages to keep in step, or a
 translation plugin.
 
-## Visits and downloads
-
-### Counting visits and download clicks: Umami
+## Visits and sign-ups
 
 The theme counts with [Umami](https://umami.is). It sets no cookies and keeps
 nothing that identifies a visitor, so the site needs no cookie banner, which fits an
 app that promises nothing leaves your device. Its free cloud plan (Hobby: up to
 100,000 events a month, one website, six months of history, per umami.is/pricing in
-November 2026) also counts custom events, and that is what says which download
-button people press. It doesn't care where nota.et's DNS is.
+November 2026) also counts custom events, and that is what counts each new beta
+sign-up. It doesn't care where nota.et's DNS is.
 
 The others were weighed and set aside:
 
 - **Cloudflare Web Analytics** is free and cookieless too, but it has no custom
-  events (its FAQ: "Not yet"), so it can't count the buttons. Moving the DNS to
-  Cloudflare wouldn't change that. The theme still takes its token, for visits only,
-  if you want it as well.
-- **Hostinger's statistics** come from the server, and a click on a download button
-  goes to GitHub, never to the server, so they can't count clicks either.
+  events (its FAQ: "Not yet"), so it can't count sign-ups. The theme still takes its
+  token, for visits only, if you want it as well.
 - **Google Analytics 4** counts everything, but it sets cookies, so the site would
   need a consent banner, and it sends each visit to Google.
 
@@ -92,7 +92,7 @@ To switch it on:
    `nota.et`.
 2. Copy its **Website ID** (Settings, Websites, Edit; it also appears in the
    tracking code as `data-website-id`).
-3. In WordPress: **Appearance, Customize, Nota landing page, Visits and downloads**.
+3. In WordPress: **Appearance, Customize, Nota landing page, Visits and sign-ups**.
    Paste it into **Umami website ID**, then **Publish**.
 4. Purge the caches (LiteSpeed Cache, Toolbox, Purge All, and the CDN in hPanel), so
    cached pages get the script.
@@ -100,67 +100,11 @@ To switch it on:
    **Realtime** shows the visit. Nothing is counted while you are logged in to
    WordPress, nor in the Customizer's preview, so your own visits stay out.
 
-A click on a download button is an event named **Download**, with a property
-`platform`: `mac-arm64`, `mac-x64`, `win-x64`, `win-arm64`, `linux-x64` or
-`linux-arm64` (and `android` or `ios` once those buttons have links). In Umami:
-**Events**, then **Download**, then the **platform** property. Umami waits until the
-click is sent before it starts the download. Each page view, each event and each
-event property counts toward the plan's 100,000, so a download click counts twice.
-
 The script carries `data-domains`, so a copy of the page served from another address
 (the temporary hostingersite.com one) isn't counted, and `data-do-not-track`, so
-browsers that ask not to be tracked aren't.
-
-### Download counts
-
-GitHub counts every download of every release file. The theme reads those numbers
-with the release notes, in one request to GitHub's API, and keeps them:
-
-- **Dashboard, Nota downloads** shows the total, each build (latest release and all
-  releases) and each release. GitHub counts each file, the `.zip` and `.tar.gz` too,
-  including your own downloads and automated ones; a build's row adds up its
-  installer and its archive.
-- The theme asks GitHub again every six hours, through WP-Cron, never during a
-  visitor's page view (only a site that has never fetched waits, once). After you
-  publish a release, press **Ask GitHub now** in that box.
-- If GitHub can't be reached, the last numbers stay and the box says why. The API
-  allows 60 requests an hour per server address, which on shared hosting other sites
-  share. The theme sends GitHub's ETag, and an unchanged answer doesn't count against
-  that. If the box ever says the limit was reached, a token raises it to 5,000: put
-  `define( 'NOTA_GITHUB_TOKEN', 'github_pat_...' );` in `wp-config.php`, with a
-  fine-grained token that has no permissions beyond public repositories. That is
-  optional.
-
-To show the numbers to visitors, tick **Show download numbers on the site** under
-Visits and downloads. The total appears under the version in the download section
-("{count} downloads so far", editable under Download), and each version's count on
-the release notes page. It is off by default: small numbers don't help.
-
-### Release notes
-
-1. **Pages, Add New Page**, title `Releases`, and publish. The theme turns a page at
-   `/releases/` or `/release-notes/` into the release notes by itself. For another
-   address, pick the template **Nota release notes** in the page's settings.
-2. Add it to a menu if you like: **Appearance, Menus**, one of the two *optional*
-   locations.
-
-The page shows the newest ten releases from GitHub, newest first: name, date, a
-Latest badge, the notes, a link to the release on GitHub, and a download button by
-the latest. The notes are GitHub's own rendering of the release's Markdown, cleaned
-again by the theme: no scripts, styles, frames, forms or pictures, and links only to
-`http`, `https` and `mailto`. The download section's "What's new in 0.3.0" link goes
-to that version's notes.
-
-The Amharic page is `/releases/?lang=am`, with the heading and intro from the
-Customizer (**Release notes page**) and dates in the Ethiopian calendar. Release notes
-are written in English, so it says so above them, unless a release's notes on GitHub
-have a section headed `## አማርኛ`: then that section shows on the Amharic page, and
-the English page leaves it out. Write it at the end of the notes, and GitHub readers
-see both.
-
-Anything written in the page itself shows under the intro. The shortcode
-`[nota_releases count="3"]` puts the list in any page, Elementor's too. LiteSpeed Cache
-keeps these pages at most a day, and the theme clears them when the notes change.
+browsers that ask not to be tracked aren't. The **Nota beta** box on the Dashboard
+shows how many signed up, how many still wait for the link, and links to the list and
+to **Email testers**.
 
 ## Beta sign-up
 
@@ -169,6 +113,12 @@ keeps these pages at most a day, and the theme clears them when the notes change
    another address, pick the template **Nota beta sign-up** in the page's settings.
 2. Share `https://nota.et/beta/`, or `https://nota.et/beta/?lang=am` for the Amharic
    page. Both have their own title, description and sharing picture for X and Telegram.
+
+Every sign-up button on the site (the header, the top of the page, the phones, the
+beta band and the closing band) goes to that page, in the visitor's language. With no
+such page, they go to the beta band on the home page, which then holds the form
+itself. When sign-ups are closed, the buttons go. The old `/releases/` and
+`/release-notes/` addresses lead to the sign-up too.
 
 The form asks for a name, an email address, a Telegram username (typed as `abebe`,
 `@abebe` or a `t.me/abebe` link), the devices they'll test on, an optional note, and
@@ -180,8 +130,10 @@ Everyone who signs up is under **Beta testers** in the admin menu, newest first,
 administrators only. Search finds names, emails and usernames. Each row links to the
 email and to the Telegram chat; **Mark link as sent** (one row, or ticked rows with
 Bulk actions) records when you sent the build, and **Waiting for the link** lists who
-hasn't had it. **Download CSV** gives the whole list for a spreadsheet; it opens in
-Excel with Ge'ez names intact. Nobody can add or edit a sign-up by hand, only move it
+hasn't had it. **Stop emails** marks a tester who asked for no more emails, with every
+sign-up from the same address.
+**Download CSV** gives the whole list for a spreadsheet; it opens in Excel with Ge'ez
+names intact. Nobody can add or edit a sign-up by hand, only move it
 to the trash, and one restored from the trash goes back on the list. **Tools, Export
 Personal Data** and **Erase Personal Data** find sign-ups by email, in the trash too,
 and **Settings, Privacy** has a paragraph to add to your policy.
@@ -207,6 +159,39 @@ sign-up**, with the page's language; a robot caught by the hidden field, an addr
 already on the list, a reload and a shared thank-you link count nothing. The
 shortcode `[nota_beta_signup]` puts the form in any page.
 
+### Emailing the testers
+
+**Beta testers, Email testers** (also a button beside Download CSV, and **Email them**
+under Bulk actions for ticked rows) writes to them from wp-admin:
+
+1. Pick who gets it: everyone still waiting for the link, everyone, or the ones you
+   ticked, and if you like only those testing on certain devices. Testers who asked
+   for no emails are always left out, and an address on the list twice gets one
+   email.
+2. Write the subject and message in English, Amharic or both, as plain text; a link
+   works as it is. `{name}` becomes each tester's name. Each tester gets the language
+   of the page they signed up on, or the one you wrote. Tick **Mark the link as sent**
+   when the email carries the beta link.
+3. **Review** shows how many get which language, and each email as a tester will read
+   it. **Send a test to me** sends both to your own address first.
+4. **Send**. Each tester gets an email of their own, so nobody sees anyone else's
+   address, with Reply-To set to **Replies go to** (the site's email by default; it
+   must be an address you read, since the last line of each email tells testers to
+   reply to it to stop them). It goes out 20 at a time while the page stays open;
+   **Pause** sends a batch per click, **Stop sending** stops it, and any that failed
+   can be tried again. **Sent before** lists past emails.
+
+The message you're writing is kept for a day while you look elsewhere in wp-admin.
+Testers ticked with **Email them** while an email is still going out wait for the
+next one. If a page dies in the middle of a batch, the one email it was sending is
+listed as failed, since nobody can know whether it arrived; nothing is ever sent
+twice by itself.
+
+WordPress sends these through Hostinger's mail, from `wordpress@` your domain under
+the site's name. For more than a handful of testers, set up an SMTP plugin (or the
+domain's SPF and DKIM records, now that nota.et's DNS is on Cloudflare), or many will
+land in spam; and check your plan's hourly sending limit before writing to everyone.
+
 ## What's here
 
 ```
@@ -215,12 +200,11 @@ wordpress-theme/nota-app/    the theme
   inc/customizer.php         the fields, built from that table
   inc/seo.php                title, description, hreflang, Open Graph, JSON-LD
   inc/elementor.php          keeps Elementor's files off the landing page
-  inc/github.php             releases and download counts from GitHub, cached
-  inc/releases.php           the release notes page and [nota_releases]
   inc/beta.php               the beta sign-up page, Beta testers in wp-admin, [nota_beta_signup]
-  inc/analytics.php          Umami (and Cloudflare) scripts, download click events
-  inc/dashboard.php          the Dashboard's Nota downloads box
-  page-templates/            the release notes and beta sign-up templates
+  inc/beta-mail.php          Email testers in wp-admin
+  inc/analytics.php          Umami (and Cloudflare) scripts
+  inc/dashboard.php          the Dashboard's Nota beta box
+  page-templates/            the beta sign-up template
   template-parts/landing/    the page's sections
   template-parts/beta/       the sign-up form and its thank-you
 scripts/
@@ -234,8 +218,8 @@ scripts/
   verify-theme.mjs           installs the zip on WordPress and checks it
 ```
 
-The numbers and claims on the page come from the repository's `README.md`,
-`mobile/README.md` and the release notes. Change them there first.
+The numbers and claims on the page come from the repository's `README.md` and
+`mobile/README.md`. Change them there first.
 
 The screens use sample notes. In the dictation clip the words come from a stand-in
 for the model, typed at the pace of real dictation: the app and its cursor behaviour

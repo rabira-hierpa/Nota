@@ -104,9 +104,12 @@ final class _NoteJob extends _Job {
 
 /// A dictation clip, transcribed for the caller.
 final class _ClipJob extends _Job {
-  _ClipJob(this.samples);
+  _ClipJob(this.samples, {required this.punctuate});
 
   final Int16List samples;
+
+  /// A whole utterance (the floating mic's) gets sentence ends; dictation's pieces don't.
+  final bool punctuate;
   final done = Completer<Result<String>>();
 }
 
@@ -175,6 +178,9 @@ class SpeechService extends ChangeNotifier {
   /// The note each running dictation types into, by dictation ([dictating]).
   final _dictations = <Object, String>{};
 
+  /// Who keeps the models loaded with no note of their own: the floating mic ([holdModels]).
+  final _holders = <Object>{};
+
   /// Whether the note's recording is waiting for, or going through, Hohe.
   bool isTranscribing(String noteId) => _isJobFor(_running, noteId) || _waiting.any((job) => _isJobFor(job, noteId));
 
@@ -200,12 +206,13 @@ class SpeechService extends ChangeNotifier {
     _pump();
   }
 
-  /// One dictation clip's text, without punctuation. Clips go ahead of
+  /// One dictation clip's text, without punctuation unless [punctuate] (a
+  /// whole utterance, as the floating mic sends). Clips go ahead of
   /// recordings still waiting (dictation is live), but never interrupt the
   /// one running.
-  Future<Result<String>> transcribeClip(Int16List samples) {
+  Future<Result<String>> transcribeClip(Int16List samples, {bool punctuate = false}) {
     if (_disposed) return Future.value(Err(_en.clipFailed));
-    final job = _ClipJob(samples);
+    final job = _ClipJob(samples, punctuate: punctuate);
     final waiting = _waiting.toList();
     final firstNote = waiting.indexWhere((queued) => queued is _NoteJob);
     _waiting
@@ -233,6 +240,18 @@ class SpeechService extends ChangeNotifier {
 
   /// Whether dictation into the note runs, or is still typing its last words.
   bool isDictating(String noteId) => _dictations.containsValue(noteId);
+
+  /// Keeps the models loaded for [owner] while [on], even in the background:
+  /// the floating mic listens over another app, and its words come once the
+  /// person stops. Off again, they are let go as after any job.
+  void holdModels(Object owner, bool on) {
+    if (on ? !_holders.add(owner) : !_holders.remove(owner)) return;
+    if (on) {
+      _releaseTimer?.cancel();
+    } else if (_idle) {
+      _scheduleRelease();
+    }
+  }
 
   /// Loads Hohe ahead of use, as dictation starts, so the first clip doesn't
   /// wait for it. Let go again after [releaseAfter] if nothing uses it.
@@ -314,6 +333,9 @@ class SpeechService extends ChangeNotifier {
     Result<String> result = Err(_en.clipFailed);
     try {
       result = await _transcribeClip(job.samples);
+      if (job.punctuate) {
+        if (result case Ok(:final value) when value.isNotEmpty) result = Ok(await _punctuate(value));
+      }
     } finally {
       job.done.complete(result);
     }
@@ -443,14 +465,14 @@ class SpeechService extends ChangeNotifier {
     _releaseTimer?.cancel();
     if (_recognizer == null && _punctuator == null) return;
     // Dictation's next clip may come at any moment; its end schedules this again.
-    if (_dictations.isNotEmpty) return;
+    if (_dictations.isNotEmpty || _holders.isNotEmpty) return;
     // In the background nothing new comes soon, and the memory matters most.
     if (_inBackground) {
       unawaited(_releaseNow());
       return;
     }
     _releaseTimer = Timer(releaseAfter, () {
-      if (_running == null && _dictations.isEmpty) unawaited(_releaseNow());
+      if (_running == null && _dictations.isEmpty && _holders.isEmpty) unawaited(_releaseNow());
     });
   }
 

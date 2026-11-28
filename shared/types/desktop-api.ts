@@ -19,6 +19,15 @@ import type {
   UpdateNoteContentInput,
 } from "@shared/types/note";
 import type { Result } from "@shared/types/result";
+import type {
+  AbandonDictationInput,
+  DictationOutcome,
+  PauseDictationShortcutInput,
+  PillCommand,
+  SubmitDictationInput,
+  SystemDictationSettings,
+  SystemDictationStatus,
+} from "@shared/types/system-dictation";
 
 /** The API the preload script exposes as `window.desktop`. */
 export interface DesktopApi {
@@ -67,6 +76,22 @@ export interface DesktopApi {
   completeOnboarding(): Promise<Result<null>>;
   /** The interface's language, so the menu bar can be drawn in it. */
   setLocale(input: SetLocaleInput): Promise<Result<null>>;
+  /** Dictation into other apps: its settings, and whether Nota can paste there. */
+  getSystemDictation(): Promise<Result<SystemDictationStatus>>;
+  /** Saves the settings and registers the shortcut; fails when another app holds it. */
+  setSystemDictation(input: SystemDictationSettings): Promise<Result<SystemDictationStatus>>;
+  /** Asks the system for what pasting and holding a key need (macOS: Accessibility), and opens its settings. */
+  requestPastePermission(): Promise<Result<null>>;
+  /** macOS: opens Keyboard settings, where the 🌐 fn key can be set to do nothing. */
+  openKeyboardSettings(): Promise<Result<null>>;
+  /** Holds the shortcut back while Settings records a new one. */
+  pauseDictationShortcut(input: PauseDictationShortcutInput): Promise<Result<null>>;
+  /** From the pill: the recording, transcribed whole and pasted into the app in front. */
+  submitDictation(input: SubmitDictationInput): Promise<Result<DictationOutcome>>;
+  /** From the pill: nothing to transcribe (no microphone, silence). */
+  abandonDictation(input: AbandonDictationInput): Promise<Result<null>>;
+  /** From the pill: the user clicked it to cancel. */
+  cancelDictation(): Promise<Result<null>>;
 }
 
 /** Messages from the main process: menu commands, and "lock everything" when the Mac sleeps. */
@@ -75,4 +100,8 @@ export interface DesktopEvents {
   onCommand(listener: (command: CommandId) => void): () => void;
   /** Output from a model setup started with startModelSetup, then whether it worked. */
   onSetupEvent(listener: (event: SetupEvent) => void): () => void;
+  /** The dictation pill's orders: start listening, stop and send, or cancel. */
+  onPillCommand(listener: (command: PillCommand) => void): () => void;
+  /** A note main made itself: a dictation kept as a note. */
+  onNoteAdded(listener: (note: Note) => void): () => void;
 }

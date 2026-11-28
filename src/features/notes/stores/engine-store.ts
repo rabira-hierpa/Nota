@@ -17,6 +17,8 @@ interface EngineStore {
   /** The user's pick, remembered across launches. It may name a model that isn't offered. */
   chosen: ModelId | null;
   check: () => Promise<void>;
+  /** Checks again, re-reading the user's pick: another window (Settings) may have changed it. */
+  sync: () => Promise<void>;
   choose: (model: ModelId) => void;
   /** Starts loading the chosen model while the user speaks. */
   prepare: () => void;
@@ -43,6 +45,11 @@ export const useEngineStore = create<EngineStore>()((set, get) => ({
       state: result.success ? { kind: "ready", models: result.data } : { kind: "unreachable", reason: result.error },
       chosen: get().chosen ?? readSavedModel(),
     });
+  },
+
+  sync: async () => {
+    set({ chosen: null });
+    await get().check();
   },
 
   choose: (model) => {

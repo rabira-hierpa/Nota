@@ -1,5 +1,4 @@
-/* Nota's site: the theme toggle, the clip, the band of phrases, the visitor's system, today's date,
-   the beta sign-up.
+/* Nota's site: the theme toggle, the clip, the band of phrases, the visitor's system, the beta sign-up, today's date.
    The page reads and works without any of this. */
 (function () {
   "use strict";
@@ -177,7 +176,8 @@
   function detectSystem() {
     var ua = navigator.userAgent;
     var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
-    if (/android|iphone|ipad|ipod/i.test(ua) || (/mac/i.test(platform) && navigator.maxTouchPoints > 1)) return null;
+    if (/android/i.test(ua)) return "android";
+    if (/iphone|ipad|ipod/i.test(ua) || (/mac/i.test(platform) && navigator.maxTouchPoints > 1)) return null;
     if (/mac/i.test(platform)) return "mac";
     if (/win/i.test(platform)) return "win";
     if (/linux|x11/i.test(platform)) return "linux";

@@ -7,18 +7,17 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NOTA_THEME_VERSION', '1.4.0' );
+define( 'NOTA_THEME_VERSION', '1.5.0' );
 
 require_once get_theme_file_path( 'inc/content.php' );
 require_once get_theme_file_path( 'inc/helpers.php' );
 require_once get_theme_file_path( 'inc/customizer.php' );
 require_once get_theme_file_path( 'inc/seo.php' );
 require_once get_theme_file_path( 'inc/elementor.php' );
-require_once get_theme_file_path( 'inc/github.php' );
-require_once get_theme_file_path( 'inc/releases.php' );
 require_once get_theme_file_path( 'inc/beta.php' );
 require_once get_theme_file_path( 'inc/analytics.php' );
 if ( is_admin() ) {
+	require_once get_theme_file_path( 'inc/beta-mail.php' );
 	require_once get_theme_file_path( 'inc/dashboard.php' );
 }
 
@@ -200,3 +199,17 @@ function nota_activation_notice() {
 	);
 }
 add_action( 'admin_notices', 'nota_activation_notice' );
+
+/**
+ * Up to 1.4.0 the theme read Nota's releases from GitHub and kept a copy, with a
+ * job to refresh it. Since 1.5.0 the site has no downloads, so both go.
+ *
+ * @return void
+ */
+function nota_forget_github() {
+	if ( false !== get_option( 'nota_github_releases' ) ) {
+		delete_option( 'nota_github_releases' );
+	}
+	wp_clear_scheduled_hook( 'nota_github_refresh' );
+}
+add_action( 'admin_init', 'nota_forget_github' );

@@ -33,7 +33,7 @@ function nota_sanitize_front_mode( $value ) {
 }
 
 /**
- * A version number as it appears in a release tag.
+ * A version number as it appears in the download file names.
  *
  * @param string $value The field's value.
  * @return string
@@ -67,7 +67,7 @@ function nota_customize_register( $wp_customize ) {
 }
 
 /**
- * Counting visits and download clicks, and showing download numbers.
+ * Counting visits and sign-ups.
  *
  * @param WP_Customize_Manager $wp_customize The Customizer.
  * @return void
@@ -76,8 +76,8 @@ function nota_customize_stats( $wp_customize ) {
 	$wp_customize->add_section(
 		'nota_stats',
 		array(
-			'title'       => 'Visits and downloads',
-			'description' => 'Visits and clicks on each download button are counted by Umami, which sets no cookies, so the site needs no cookie banner. Nothing is counted for people logged in to this site, so your own visits stay out. Download totals from GitHub are on the Dashboard.',
+			'title'       => 'Visits and sign-ups',
+			'description' => 'Visits, and each new beta sign-up, are counted by Umami, which sets no cookies, so the site needs no cookie banner. Nothing is counted for people logged in to this site, so your own visits stay out.',
 			'panel'       => 'nota_landing',
 		)
 	);
@@ -99,17 +99,10 @@ function nota_customize_stats( $wp_customize ) {
 		),
 		'nota_cf_token'       => array(
 			'label'       => 'Cloudflare Web Analytics token (optional)',
-			'description' => 'Counts visits but not download clicks. Leave it empty if Cloudflare already adds Web Analytics to the site for you.',
+			'description' => 'Counts visits but not sign-ups. Leave it empty if Cloudflare already adds Web Analytics to the site for you.',
 			'default'     => '',
 			'sanitize'    => 'nota_sanitize_cf_token',
 			'type'        => 'text',
-		),
-		'nota_show_downloads' => array(
-			'label'       => 'Show download numbers on the site',
-			'description' => 'The total from GitHub under the download links, and each version\'s count on the release notes page. Off until the numbers help.',
-			'default'     => false,
-			'sanitize'    => 'nota_sanitize_checkbox',
-			'type'        => 'checkbox',
 		),
 	);
 
@@ -260,7 +253,7 @@ function nota_customize_beta( $wp_customize ) {
 }
 
 /**
- * Links, the release version and the optional sign-up form.
+ * The contact address and the social links.
  *
  * @param WP_Customize_Manager $wp_customize The Customizer.
  * @return void
@@ -269,7 +262,7 @@ function nota_customize_links( $wp_customize ) {
 	$wp_customize->add_section(
 		'nota_links',
 		array(
-			'title' => 'Links and version',
+			'title' => 'Links',
 			'panel' => 'nota_landing',
 		)
 	);
@@ -300,23 +293,6 @@ function nota_customize_links( $wp_customize ) {
 			)
 		);
 	}
-
-	$wp_customize->add_setting(
-		'nota_signup_shortcode',
-		array(
-			'default'           => '',
-			'sanitize_callback' => 'sanitize_text_field',
-		)
-	);
-	$wp_customize->add_control(
-		'nota_signup_shortcode',
-		array(
-			'label'       => 'Sign-up form for phone news (optional)',
-			'description' => 'The shortcode of a form from a plugin, for example [contact-form-7 id="123"]. It shows beside the phone section. Without one, the email link does the job.',
-			'section'     => 'nota_links',
-			'type'        => 'text',
-		)
-	);
 }
 
 /**

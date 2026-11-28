@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { am } from "@/lib/i18n/am";
 import { en } from "@/lib/i18n/en";
 import { DESKTOP_ERRORS } from "@/lib/desktop";
-import { amharicMessages, BUILT_IN_MESSAGES, ENGINE_MESSAGES, HANDLER_ERRORS } from "@shared/messages";
+import { amharicMessages, BUILT_IN_MESSAGES, DICTATION_ERRORS, ENGINE_MESSAGES, HANDLER_ERRORS } from "@shared/messages";
 
 const ETHIOPIC = /\p{Script=Ethiopic}/u;
 
@@ -24,6 +24,7 @@ const SAME_IN_BOTH = new Set([
   "menu.markdown",
   "models.voicestudio.option",
   "models.buzzasr.option",
+  "anywhere.holdKeys.Fn",
 ]);
 
 describe("the Amharic messages", () => {
@@ -43,6 +44,7 @@ describe("the Amharic messages", () => {
       ...Object.values(ENGINE_MESSAGES),
       ...Object.values(DESKTOP_ERRORS),
       ...Object.values(BUILT_IN_MESSAGES),
+      ...Object.values(DICTATION_ERRORS),
       ...Object.values(amharicMessages("hohe")),
       ...Object.values(amharicMessages("buzzasr")),
     ];

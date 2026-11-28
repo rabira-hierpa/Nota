@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_DICTATION_ACCELERATOR } from "@shared/schemas/system-dictation";
 
 /**
  * Every app command a shortcut or menu item can run. The main process builds
@@ -12,6 +13,7 @@ export const commandIdSchema = z.enum([
   "recordVoiceNote",
   "importAudio",
   "dictate",
+  "dictateAnywhere",
   "zenMode",
   "toggleSidebar",
   "noteInfo",
@@ -41,6 +43,11 @@ export interface KeyBinding {
   inMenu: boolean;
   /** When the key works, if not everywhere. */
   when?: string;
+  /**
+   * Registered with the system (globalShortcut), so it works in every app.
+   * `accelerator` is the default; Settings can change it or turn it off.
+   */
+  global?: boolean;
 }
 
 export const KEYMAP: readonly KeyBinding[] = [
@@ -66,6 +73,14 @@ export const KEYMAP: readonly KeyBinding[] = [
   { command: "recordVoiceNote", label: "Record a voice note (again to stop)", group: "Voice", accelerator: "CmdOrCtrl+Shift+R", inMenu: true },
   { command: "importAudio", label: "Transcribe a recording…", group: "Voice", accelerator: "CmdOrCtrl+Shift+O", inMenu: true },
   { command: "dictate", label: "Dictate into the note (again to stop)", group: "Voice", accelerator: "CmdOrCtrl+Shift+D", inMenu: true },
+  {
+    command: "dictateAnywhere",
+    label: "Dictate into any app (again to stop)",
+    group: "Voice",
+    accelerator: DEFAULT_DICTATION_ACCELERATOR,
+    inMenu: true,
+    global: true,
+  },
   { command: "toggleSidebar", label: "Show or hide the sidebar", group: "View", accelerator: "CmdOrCtrl+Alt+S", inMenu: true },
   { command: "zenMode", label: "Zen mode", group: "View", accelerator: "CmdOrCtrl+Shift+F", inMenu: true },
   { command: "showShortcuts", label: "Keyboard shortcuts", group: "View", accelerator: "CmdOrCtrl+/", inMenu: true },

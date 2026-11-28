@@ -14,9 +14,8 @@
  * and a home page built with Elementor on its Canvas template, with a kit that
  * paints every h1 magenta. The theme goes in through the real Upload Theme form.
  *
- * The release notes and download counts are checked against GitHub's own API, read
- * at the same time. Umami's real script runs on the page, and what it would send is
- * caught here, so nothing reaches Umami.
+ * Umami's real script runs on the page, and what it would send is caught here, so
+ * nothing reaches Umami. Mail is caught too, so what testers would get can be read.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -40,6 +39,14 @@ function check(name, passed, detail = "") {
   console.log(`${passed ? "PASS" : "FAIL"}  ${name}${detail ? `: ${detail}` : ""}`);
 }
 const note = (text) => console.log(`      ${text}`);
+const notices = (html) => (html.match(/<b>(Warning|Notice|Deprecated|Fatal error)<\/b>.{0,200}/) || [""])[0];
+/* Since 1.5.0 the site points nowhere near the source; since 1.6.0 its downloads come
+   only from the release folder on models.nota.et. */
+const RELEASES = "https://models.nota.et/releases/";
+const FILE = /\.(dmg|exe|msi|apk|ipa|zip|gz|appimage|deb|rpm)(\?|#|$)/i;
+const gone = (hrefs) => hrefs.filter((href) => /github\.com|release-notes/i.test(href) || ((/\/releases?\//i.test(href) || FILE.test(href)) && !href.startsWith(RELEASES)));
+/* Every button on the landing page that leads to the downloads. */
+const SIGNUP = ".site-header__cta, .menu-sheet__panel a.button--primary, .hero a.button--primary, .closing a.button--primary, .devices a.text-link";
 
 /* --- The site ------------------------------------------------------------------ */
 
@@ -118,16 +125,6 @@ nota_step('kit done');
 flush_rewrite_rules();
 nota_step('finished');
 echo 'ok';
-`;
-
-/* Counts the server's requests to GitHub, to show that pages are served from the cache. */
-const GITHUB_CALLS_PHP = `<?php
-add_action('http_api_debug', function ($response, $context, $class, $args, $url) {
-	if (false !== strpos($url, 'api.github.com/')) {
-		update_option('verify_github_calls', (int) get_option('verify_github_calls', 0) + 1, false);
-		update_option('verify_github_last', (is_wp_error($response) ? $response->get_error_message() : wp_remote_retrieve_response_code($response)) . ' ' . $url, false);
-	}
-}, 10, 5);
 `;
 
 /* Plugins and setup run after boot, not as blueprint steps: a failed step would stop
@@ -325,9 +322,6 @@ await page.evaluate(async (source) => {
   await window.notaClient.mkdir("/wordpress/wp-content/mu-plugins");
   await window.notaClient.writeFile("/wordpress/wp-content/mu-plugins/verify-as-visitor.php", source);
 }, AS_VISITOR_PHP);
-await page.evaluate(async (source) => {
-  await window.notaClient.writeFile("/wordpress/wp-content/mu-plugins/verify-github-calls.php", source);
-}, GITHUB_CALLS_PHP);
 await runPhp("make the test content", SETUP_PHP);
 
 let frame = await waitForWp();
@@ -366,7 +360,7 @@ for (const [lang, query] of [["en", "/?as_visitor=1"], ["am", "/?lang=am&as_visi
   consoleErrors = [];
   requested = [];
   frame = await goto(query);
-  const facts = await frame.evaluate(() => ({
+  const facts = await frame.evaluate((sel) => ({
     lang: document.documentElement.lang,
     title: document.title,
     h1: document.querySelector("h1")?.textContent,
@@ -381,18 +375,20 @@ for (const [lang, query] of [["en", "/?as_visitor=1"], ["am", "/?lang=am&as_visi
     og: Object.fromEntries([...document.querySelectorAll('meta[property^="og:"]')].map((meta) => [meta.getAttribute("property"), meta.content])),
     twitter: document.querySelector('meta[name="twitter:card"]')?.content,
     jsonld: [...document.querySelectorAll('script[type="application/ld+json"]')].map((script) => script.textContent),
+    signup: [...document.querySelectorAll(sel)].map((a) => a.getAttribute("href")),
     text: document.body.innerText,
     html: document.documentElement.outerHTML,
     hasFooter: !!document.querySelector(".site-footer"),
-    download: [...document.querySelectorAll(".dl-file")].map((a) => a.href),
     email: document.querySelector(".site-footer__email")?.getAttribute("href"),
-    versionLabel: document.querySelector(".download__version")?.textContent,
+    links: [...document.querySelectorAll("a[href]")].map((a) => a.href),
+    join: !!document.querySelector("#join, .beta-form"),
+    files: [...document.querySelectorAll("#download a.dl-file")].map((a) => a.href),
+    sums: document.querySelector("#download .download__foot a")?.href,
     ethiopian: document.querySelector("[data-ethiopian-today]")?.textContent,
     gregorian: document.querySelector("[data-gregorian-today]")?.textContent,
-    firstGroup: document.querySelector("[data-download-groups] .dl-group")?.dataset.os,
     fonts: [...document.fonts].filter((font) => font.status === "loaded").map((font) => font.family),
     ethiopicFontWorks: document.fonts.check('16px "Noto Sans Ethiopic"', "ሀ"),
-  }));
+  }), SIGNUP);
 
   writeFileSync(join(out, `head-${lang}.html`), facts.html.slice(0, facts.html.indexOf("</head>")));
   check(`${lang}: the landing page replaces the Elementor home page`, facts.h1 && !/old home page/.test(facts.text), facts.h1);
@@ -422,8 +418,10 @@ for (const [lang, query] of [["en", "/?as_visitor=1"], ["am", "/?lang=am&as_visi
   check(`${lang}: JSON-LD FAQ matches the page`, (graph.find((item) => item["@type"] === "FAQPage")?.mainEntity ?? []).every((q) => facts.text.includes(q.name)));
 
   check(`${lang}: no em or en dashes in the page`, !/[–—]/.test(facts.text), (facts.text.match(/.{0,30}[–—].{0,30}/) || [""])[0]);
-  check(`${lang}: six real release links`, facts.download.length === 6 && facts.download.every((url) => /^https:\/\/github\.com\/rabira-hierpa\/Nota\/releases\/download\/v0\.3\.0\/Nota-0\.3\.0-/.test(url)), facts.download[0]);
-  check(`${lang}: the version label reads properly`, /^\S+ 0\.3\.0$/.test(facts.versionLabel ?? ""), facts.versionLabel);
+  check(`${lang}: no link to GitHub or release notes, and files only from the release folder`, gone(facts.links).length === 0, gone(facts.links).join(" "));
+  check(`${lang}: JSON-LD has the version and points to the downloads, with no GitHub or licence`, app?.softwareVersion === "1.0.0" && /#download$/.test(app?.downloadUrl ?? "") && !/github|license/i.test(facts.jsonld[0] ?? ""), `${app?.softwareVersion} ${app?.downloadUrl}`);
+  check(`${lang}: five download buttons, all to the downloads, and no beta band or form`, facts.signup.length === 5 && facts.signup.every((href) => href === "#download") && !facts.join, `${facts.signup.join(" ")} band ${facts.join}`);
+  check(`${lang}: eight files, each 1.0.0 in the release folder, and the checksums beside them`, facts.files.length === 8 && facts.files.every((href) => href.startsWith(`${RELEASES}1.0.0/Nota-1.0.0-`)) && facts.sums === `${RELEASES}1.0.0/SHA256SUMS.txt`, facts.files.join(" "));
   const sharing = await frame.evaluate(async () => {
     const url = document.querySelector('meta[property="og:image"]').content;
     const image = new Image();
@@ -435,7 +433,7 @@ for (const [lang, query] of [["en", "/?as_visitor=1"], ["am", "/?lang=am&as_visi
   check(`${lang}: no requests to font services`, !requested.some((url) => /fonts\.(googleapis|gstatic)\.com/.test(url)));
   check(`${lang}: Ge'ez font loads`, facts.fonts.includes("Noto Sans Ethiopic") && facts.ethiopicFontWorks, facts.fonts.join(", "));
   check(`${lang}: today in both calendars`, !!facts.ethiopian && !!facts.gregorian, `${facts.ethiopian} / ${facts.gregorian}`);
-  note(`mail link ${facts.email}; first download group on this system: ${facts.firstGroup}`);
+  note(`mail link ${facts.email}`);
 
   for (const [width, label] of [[1440, "desktop"], [820, "tablet"], [390, "phone"], [360, "small"]]) {
     await page.setViewportSize({ width, height: 844 });
@@ -555,21 +553,21 @@ const panel = await frame.evaluate(() => ({
 check("the Customizer has the panel", panel.sections.length >= 10, `${panel.controls} controls in: ${panel.sections.join(", ")}`);
 await page.screenshot({ path: join(out, "customizer.png") });
 
-await customize({ nota_hero_title_en: "An edited headline, with no PHP.", nota_hero_title_am: "የተቀየረ ርዕስ።", nota_version: "9.9.9", nota_hero_secondary_en: "", nota_android_url: "https://example.com/nota.apk" });
+await customize({ nota_hero_title_en: "An edited headline, with no PHP.", nota_hero_title_am: "የተቀየረ ርዕስ።", nota_hero_secondary_en: "", nota_download_title_en: "" });
 frame = await goto("/");
-const edited = await frame.evaluate(() => ({
+const edited = await frame.evaluate((sel) => ({
   h1: document.querySelector("h1").textContent,
-  link: document.querySelector(".dl-file").href,
   secondary: !!document.querySelector(".hero .button--quiet"),
-  android: document.querySelector(".device__actions .button--primary")?.href,
-}));
+  download: !!document.querySelector("#download"),
+  signup: document.querySelectorAll(sel).length,
+}), SIGNUP);
 check("a published English edit shows on the page", edited.h1 === "An edited headline, with no PHP.", edited.h1);
-check("one version field moves every download link", edited.link.includes("/v9.9.9/Nota-9.9.9-"), edited.link);
 check("emptying a field hides that text", edited.secondary === false);
-check("adding the Android link shows its button", edited.android === "https://example.com/nota.apk", String(edited.android));
+check("emptying the download headline hides the section, and every download button with it", !edited.download && edited.signup === 0, JSON.stringify(edited));
 frame = await goto("/?lang=am");
-const editedAm = await frame.evaluate(() => document.querySelector("h1").textContent);
-check("a published Amharic edit shows on the Amharic page", editedAm === "የተቀየረ ርዕስ።", editedAm);
+const editedAm = await frame.evaluate(() => ({ h1: document.querySelector("h1").textContent, cta: document.querySelector(".site-header__cta")?.getAttribute("href") }));
+check("a published Amharic edit shows on the Amharic page", editedAm.h1 === "የተቀየረ ርዕስ።", editedAm.h1);
+check("the Amharic downloads keep their headline, and their buttons", editedAm.cta === "#download", String(editedAm.cta));
 
 if (withPlugins) {
   /* The leak test above means something only if the kit does colour a page it may reach. */
@@ -600,189 +598,43 @@ if (withPlugins) {
   check("rollback: and the landing page comes back after it", await frame.evaluate(() => !!document.querySelector(".landing")));
 }
 
-await customize({ nota_hero_title_en: "Amharic notes you can write or speak.", nota_hero_title_am: "የአማርኛ ማስታወሻ፣ በመጻፍም በመናገርም።", nota_version: "0.3.0", nota_hero_secondary_en: "See how it works", nota_android_url: "" });
+await customize({ nota_hero_title_en: "Amharic notes you can write or speak.", nota_hero_title_am: "የአማርኛ ማስታወሻ፣ በመጻፍም በመናገርም።", nota_hero_secondary_en: "See how it works", nota_download_title_en: "Free, for your computer and your Android phone." });
 
-/* --- Release notes, download counts and visits ------------------------------------------- */
+/* --- Gone with the downloads ------------------------------------------------------------- */
 
-/* What GitHub itself says, to hold the page to. Read just before, so the counts match. */
-const isMeta = (name) => /\.(blockmap|ya?ml|sha256|sha512|sig|asc|txt)$/i.test(name);
-const ghList = await (await fetch("https://api.github.com/repos/rabira-hierpa/Nota/releases?per_page=100", { headers: { "User-Agent": "nota-verify", Accept: "application/vnd.github+json" } })).json();
-const ghReleases = ghList.filter((release) => !release.draft).sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
-const ghCount = (release) => release.assets.filter((asset) => !isMeta(asset.name)).reduce((sum, asset) => sum + asset.download_count, 0);
-const ghTotal = ghReleases.reduce((sum, release) => sum + ghCount(release), 0);
-const fmt = (n) => n.toLocaleString("en-US");
-note(`GitHub says: ${ghReleases.map((release) => `${release.tag_name} (${ghCount(release)})`).join(", ")}; ${ghTotal} downloads in all`);
-
-const cleaned = await runPhp("release notes go through the cleaner", `<?php require_once '/wordpress/wp-load.php';
-$html = '<h2>Hi <a href="#hi" class="anchor">#</a></h2><p onclick="steal()">A <a href="javascript:alert(1)">bad</a> and <a href="https://example.com/x" target="_blank" onmouseover="steal()">fine</a> link.</p><script>alert("s")</script><img src="https://example.com/t.png" onerror="steal()"><iframe src="https://example.com"></iframe><style>body{display:none}</style><table><tr><th align="left">c</th></tr></table><h2>አማርኛ</h2><p>ሰላም</p><h3>ዝርዝር</h3><p>ተጨማሪ</p><h2>After</h2><p>tail</p>';
-echo wp_json_encode( nota_release_notes_split( $html ) );`);
-let split = { en: "", am: "" };
-try {
-  split = JSON.parse(cleaned.text);
-} catch {
-  note(`cleaner said: ${cleaned.text.slice(0, 300)}`);
-}
-const both = split.en + split.am;
-check("notes: no scripts, handlers, frames, styles, pictures or javascript: links", !/<script|<iframe|<style|<img|on(click|error|mouseover)=|javascript:|steal|alert|target=/i.test(both) && /A bad and/.test(split.en), both.slice(0, 300));
-check("notes: headings start at h3, permalink anchors go, tables get their box", /<h3>Hi\s*<\/h3>/.test(split.en) && !/class="anchor"/.test(split.en) && /<div class="release-table"><table>/.test(split.en), split.en.slice(0, 200));
-check("notes: links to other sites stay", /<a href="https:\/\/example\.com\/x">fine<\/a>/.test(split.en), split.en.match(/<a [^>]*>fine/)?.[0] ?? "");
-check("notes: the section headed አማርኛ goes to the Amharic page only", /ሰላም/.test(split.am) && /<h3>ዝርዝር<\/h3>/.test(split.am) && /ተጨማሪ/.test(split.am) && !/After/.test(split.am) && !/ሰላም/.test(split.en) && /After/.test(split.en) && /tail/.test(split.en), JSON.stringify(split).slice(0, 300));
-
-await runPhp("make the release notes page", `<?php require_once '/wordpress/wp-load.php';
+/* The release notes page and 1.4.0's copy of GitHub's releases, as an older site has them. */
+await runPhp("make the old release notes pages", `<?php require_once '/wordpress/wp-load.php';
 wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'Release notes','post_name'=>'releases','post_content'=>''));
-delete_option('nota_github_releases'); delete_transient('nota_github_fresh'); update_option('verify_github_calls', 0);
+wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'Release notes again','post_name'=>'release-notes','post_content'=>'<!-- wp:shortcode -->[nota_releases]<!-- /wp:shortcode -->'));
+$old = wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'What is new','post_name'=>'whats-new','post_content'=>''));
+update_post_meta($old, '_wp_page_template', 'page-templates/release-notes.php');
+update_option('nota_github_releases', array('releases' => array(), 'error' => ''), false);
+wp_schedule_event(time() + 3600, 'hourly', 'nota_github_refresh');
 echo 'ok';`);
-
-const githubCalls = async () => {
-  const result = await runPhp("read the GitHub request count", `<?php require_once '/wordpress/wp-load.php'; $d = get_option('nota_github_releases'); echo wp_json_encode(array('calls' => (int) get_option('verify_github_calls'), 'last' => get_option('verify_github_last'), 'error' => is_array($d) ? $d['error'] : null, 'etag' => is_array($d) ? $d['etag'] : null, 'releases' => is_array($d) ? count($d['releases']) : null, 'fresh' => (bool) get_transient('nota_github_fresh')));`);
-  try {
-    return JSON.parse(result.text);
-  } catch {
-    return { calls: -1, raw: result.text.slice(0, 200) };
-  }
-};
-
-const releaseFacts = (frame) => frame.evaluate(() => ({
-  lang: document.documentElement.lang,
-  title: document.title,
-  h1: document.querySelector("h1")?.textContent.trim(),
-  colors: [document.querySelector("h1"), document.body, document.querySelector(".release__notes")].filter(Boolean).map((el) => getComputedStyle(el).color),
-  assets: [...document.querySelectorAll('link[rel="stylesheet"]'), ...document.querySelectorAll("script[src]")].map((el) => el.href || el.src),
-  intro: document.querySelector(".page-intro")?.textContent.trim(),
-  titles: [...document.querySelectorAll(".release__title")].map((el) => el.textContent.trim()),
-  ids: [...document.querySelectorAll(".release")].map((el) => el.id),
-  badge: document.querySelector(".release .release__badge")?.textContent.trim(),
-  dates: [...document.querySelectorAll(".release time")].map((el) => `${el.getAttribute("datetime")}|${el.textContent.trim()}`),
-  github: [...document.querySelectorAll(".release__links a.text-link")].map((a) => a.href),
-  cta: document.querySelector(".release__links .button")?.getAttribute("href"),
-  firstNotes: document.querySelector(".release__notes")?.innerHTML ?? "",
-  notesLang: document.querySelector(".release__notes")?.getAttribute("lang"),
-  langNote: document.querySelector(".release__lang-note")?.textContent.trim(),
-  counts: [...document.querySelectorAll(".release__count")].map((el) => el.textContent.trim()),
-  scriptsInNotes: document.querySelectorAll(".release__notes script, .release__notes img, .release__notes iframe").length,
-  canonical: [...document.querySelectorAll('link[rel="canonical"]')].map((link) => link.href),
-  alternates: [...document.querySelectorAll('link[rel="alternate"][hreflang]')].map((link) => `${link.hreflang}=${link.href}`),
-  descriptions: [...document.querySelectorAll('meta[name="description"]')].map((meta) => meta.content),
-  switchEn: document.querySelector('.lang-switch a[hreflang="en"]')?.href,
-  switchAm: document.querySelector('.lang-switch a[hreflang="am"]')?.href,
-  empty: document.querySelector(".releases__empty")?.textContent.trim(),
-  html: document.documentElement.outerHTML,
-}));
-const notices = (html) => (html.match(/<b>(Warning|Notice|Deprecated|Fatal error)<\/b>.{0,200}/) || [""])[0];
-
-for (const [lang, query] of [["en", "/releases/?as_visitor=1"], ["am", "/releases/?lang=am&as_visitor=1"]]) {
-  consoleErrors = [];
-  frame = await goto(query);
-  const facts = await releaseFacts(frame);
-  const v030 = facts.dates[facts.ids.indexOf("release-v0-3-0")] ?? "";
-  check(`releases ${lang}: no PHP notices`, !notices(facts.html), notices(facts.html));
-  check(`releases ${lang}: html lang`, facts.lang === lang, facts.lang);
-  check(`releases ${lang}: every GitHub release, newest first, by name`, JSON.stringify(facts.titles) === JSON.stringify(ghReleases.slice(0, 10).map((release) => release.name || release.tag_name)), facts.titles.join(", "));
-  check(`releases ${lang}: each links to its GitHub release`, JSON.stringify(facts.github) === JSON.stringify(ghReleases.slice(0, 10).map((release) => release.html_url)), facts.github[0]);
-  check(`releases ${lang}: the newest says it is the latest, with a download button`, facts.badge === (lang === "am" ? "የቅርብ ጊዜው" : "Latest") && /#download$/.test(facts.cta ?? ""), `${facts.badge} ${facts.cta}`);
-  check(`releases ${lang}: notes rendered from GitHub's Markdown`, /<h3>What's new<\/h3>|<h3>What’s new<\/h3>/.test(facts.firstNotes) || /<h3>/.test(facts.firstNotes), facts.firstNotes.slice(0, 120));
-  check(`releases ${lang}: no scripts or pictures in the notes`, facts.scriptsInNotes === 0);
-  check(`releases ${lang}: the 0.3.0 date`, v030 === (lang === "am" ? "2026-11-02|ጥቅምት 23፣ 2019" : "2026-11-02|2 November 2026"), v030);
-  check(`releases ${lang}: one canonical, for this language`, facts.canonical.length === 1 && /\/releases\//.test(facts.canonical[0]) && (lang === "am") === /lang=am/.test(facts.canonical[0]), facts.canonical.join(" "));
-  check(`releases ${lang}: hreflang en, am and x-default on this page`, facts.alternates.length === 3 && facts.alternates.every((alt) => /\/releases\//.test(alt)), facts.alternates.join(" "));
-  check(`releases ${lang}: one description, from the intro`, facts.descriptions.length === 1 && facts.descriptions[0] === facts.intro, facts.descriptions.join(" | "));
-  check(`releases ${lang}: the language switch stays on this page`, /\/releases\/$/.test(facts.switchEn ?? "") && /\/releases\/\?lang=am$/.test(facts.switchAm ?? ""), `${facts.switchEn} ${facts.switchAm}`);
-  check(`releases ${lang}: no download numbers until they are switched on`, facts.counts.length === 0);
-  if (withPlugins) {
-    check(`releases ${lang}: the kit's magenta and Elementor's files stay off`, !facts.colors.includes("rgb(255, 0, 255)") && !facts.assets.some((url) => /elementor|swiper|font-awesome|eicons|fonts\.googleapis/.test(url)), `${facts.colors.join(", ")} ${facts.assets.filter((url) => /elementor/.test(url)).join(" ")}`);
-  }
-  if (lang === "en") {
-    check("releases en: heading and title", facts.h1 === "Release notes" && /^Release notes/.test(facts.title), `${facts.h1} / ${facts.title}`);
-  } else {
-    check("releases am: Amharic heading and title, notes marked as English", facts.h1 === "የስሪት ማስታወሻዎች" && /^የስሪት ማስታወሻዎች/.test(facts.title) && facts.notesLang === "en" && facts.langNote === "የዚህ ስሪት ማስታወሻ በእንግሊዝኛ ብቻ ነው።", `${facts.h1} / ${facts.title} / ${facts.notesLang} / ${facts.langNote}`);
-  }
-
-  for (const [width, label] of [[1440, "desktop"], [820, "tablet"], [390, "phone"], [360, "small"]]) {
-    await page.setViewportSize({ width, height: 844 });
-    await page.waitForTimeout(250);
-    const overflow = await noOverflow(frame);
-    check(`releases ${lang}: no sideways scroll at ${width}`, overflow.scroll <= overflow.limit && overflow.wide.length === 0, `${overflow.scroll}/${overflow.limit} ${overflow.wide.join(", ")}`);
-    if (label === "desktop" || label === "phone") {
-      for (const scheme of ["light", "dark"]) {
-        await page.emulateMedia({ colorScheme: scheme });
-        await page.waitForTimeout(200);
-        await shoot(`releases-${lang}-${label}-${scheme}`, width);
-        await page.setViewportSize({ width, height: 844 });
-        await axe(frame, `releases ${lang} ${label} ${scheme}`);
-      }
-      await page.emulateMedia({ colorScheme: "light" });
-    }
-  }
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const realErrors = consoleErrors.filter((text) => !/favicon|service worker|Failed to load resource.*(cors-proxy)/i.test(text));
-  check(`releases ${lang}: no console errors`, realErrors.length === 0, realErrors.slice(0, 3).join(" | "));
-}
-
+const landedAt = () => frame.evaluate(() => ({ path: location.pathname, search: location.search, hash: location.hash, files: document.querySelectorAll("#download a.dl-file").length }));
 frame = await goto("/releases/?as_visitor=1");
-let calls = await githubCalls();
-note(`GitHub: ${JSON.stringify(calls)}`);
-check("cache: three page views asked GitHub once", calls.calls === 1 && calls.fresh && calls.releases === ghReleases.length && calls.error === "", JSON.stringify(calls));
+let landed = await landedAt();
+check("gone: the old release notes address leads to the downloads", !/releases/.test(landed.path) && /\/$/.test(landed.path) && landed.hash === "#download" && landed.files === 8, JSON.stringify(landed));
+const stub = (await runPhp("the old shortcode", `<?php require_once '/wordpress/wp-load.php'; echo do_shortcode('[nota_releases]');`)).text.trim();
+check("gone: a page still holding [nota_releases] shows a download button instead", /<a class="button button--primary" href="[^"]*#download">/.test(stub) && !/nota_releases/.test(stub), stub.slice(0, 200));
+frame = await goto("/releases/?lang=am&as_visitor=1");
+landed = await landedAt();
+check("gone: and in Amharic, to the Amharic downloads", /\/$/.test(landed.path) && new URLSearchParams(landed.search).get("lang") === "am" && landed.hash === "#download", JSON.stringify(landed));
 
-frame = await goto("/?as_visitor=1");
-const whatsNew = await frame.evaluate(() => [...document.querySelectorAll(".download__head a.text-link")].map((a) => `${a.textContent.trim()}|${a.getAttribute("href")}`));
-check("landing: What's new links to the version on the release notes page", whatsNew.some((link) => /^What's new in 0\.3\.0\|.*\/releases\/#release-v0-3-0$/.test(link)), whatsNew.join(" "));
-frame = await goto("/?lang=am&as_visitor=1");
-const whatsNewAm = await frame.evaluate(() => document.querySelector(".download__head a.text-link")?.getAttribute("href"));
-check("landing am: and to the Amharic release notes", /\/releases\/\?lang=am#release-v0-3-0$/.test(whatsNewAm ?? ""), whatsNewAm);
-
-/* The Dashboard box, against GitHub's own numbers. */
 frame = await goto("/wp-admin/index.php");
-const widget = await frame.evaluate(() => document.querySelector("#nota_downloads")?.innerText ?? "");
-check("dashboard: the downloads box shows GitHub's total", widget.includes(fmt(ghTotal)) && widget.includes(ghReleases[0].tag_name), widget.slice(0, 200).replace(/\s+/g, " "));
-await frame.locator("#nota_downloads").scrollIntoViewIfNeeded();
-await frame.locator("#nota_downloads").screenshot({ path: join(out, "dashboard-downloads.png") });
-await frame.locator("#nota_downloads a.button").click();
-/* The button goes through admin-post.php and back: wait for the Dashboard it returns to. */
-for (let i = 0; i < 60 && !/nota_github=/.test(wpFrame()?.url() ?? ""); i += 1) await page.waitForTimeout(1000);
-frame = await waitForWp();
-await frame.locator("#nota_downloads").waitFor();
-const refreshed = await frame.evaluate(() => document.querySelector("#nota_downloads")?.innerText ?? "");
-calls = await githubCalls();
-check("dashboard: Ask GitHub now asks again", /Asked GitHub again/.test(refreshed) && calls.calls === 2, `${calls.calls} calls; last ${calls.last}; ${refreshed.slice(0, 80).replace(/\s+/g, " ")}`);
+const forgot = JSON.parse((await runPhp("look for 1.4.0's GitHub copy", `<?php require_once '/wordpress/wp-load.php'; echo wp_json_encode(array('option' => get_option('nota_github_releases'), 'job' => wp_next_scheduled('nota_github_refresh')));`)).text);
+check("gone: the first admin page forgets the copy of GitHub's releases and its hourly job", forgot.option === false && forgot.job === false, JSON.stringify(forgot));
+const firstBox = await frame.evaluate(() => ({ old: !!document.querySelector("#nota_downloads"), box: document.querySelector("#nota_beta")?.innerText ?? "", html: document.documentElement.outerHTML }));
+check("dashboard: the Nota beta box, which says nowhere takes sign-ups while there's no beta page", !firstBox.old && /Signed up\s*0/.test(firstBox.box) && /Nowhere to sign up/.test(firstBox.box) && !notices(firstBox.html), firstBox.box.replace(/\s+/g, " ").slice(0, 300));
 
-/* Download numbers on the page, once switched on. */
-await customize({ nota_show_downloads: true });
-frame = await goto("/?as_visitor=1");
-const shown = await frame.evaluate(() => document.querySelector(".download__count")?.textContent.trim());
-check("landing: with numbers on, the total shows under the version", shown === `${fmt(ghTotal)} downloads so far`, String(shown));
-await shootPart("landing-download-with-count-desktop", "#download", 1440);
-await shootPart("landing-download-with-count-phone", "#download", 390);
-await page.setViewportSize({ width: 1440, height: 900 });
-frame = await goto("/?lang=am&as_visitor=1");
-const shownAm = await frame.evaluate(() => document.querySelector(".download__count")?.textContent.trim());
-check("landing am: and in Amharic", shownAm === `እስካሁን ${fmt(ghTotal)} ጊዜ ወርዷል`, String(shownAm));
-frame = await goto("/releases/?as_visitor=1");
-const perRelease = (await releaseFacts(frame)).counts;
-check("releases: with numbers on, each version's count", JSON.stringify(perRelease) === JSON.stringify(ghReleases.slice(0, 10).map((release) => `${fmt(ghCount(release))} download${ghCount(release) === 1 ? "" : "s"}`)), perRelease.join(", "));
-await shoot("releases-en-desktop-light-with-counts", 1440, false);
-await page.setViewportSize({ width: 1440, height: 900 });
-calls = await githubCalls();
-check("cache: none of those pages asked GitHub", calls.calls === 2, JSON.stringify(calls));
-await customize({ nota_show_downloads: false });
-
-/* GitHub out of reach, or a wrong link: a message, no notices. */
-await customize({ nota_github_url: "https://github.com/rabira-hierpa/nota-verify-no-such-repository" });
-frame = await goto("/releases/?as_visitor=1");
-const broken = await releaseFacts(frame);
-check("releases: a repository that isn't there gives a message", !!broken.empty && broken.titles.length === 0 && !notices(broken.html), `${broken.empty} ${notices(broken.html)}`);
-frame = await goto("/wp-admin/index.php");
-const brokenWidget = await frame.evaluate(() => document.querySelector("#nota_downloads")?.innerText ?? "");
-check("dashboard: and says why", /no public repository/.test(brokenWidget), brokenWidget.slice(0, 160).replace(/\s+/g, " "));
-await customize({ nota_github_url: "https://github.com/rabira-hierpa/Nota" });
-frame = await goto("/releases/?as_visitor=1");
-check("releases: back on the right repository, the notes come back", (await releaseFacts(frame)).titles.length === Math.min(10, ghReleases.length));
+/* --- Visits ---------------------------------------------------------------------------- */
 
 /* Counting visits and clicks. Umami's real script runs; what it sends is caught here. */
 frame = await goto("/wp-admin/customize.php?autofocus[section]=nota_stats");
 await frame.waitForFunction(() => window.wp?.customize?.section && window.wp.customize.section("nota_stats"));
 await page.waitForTimeout(3000);
 const statsControls = await frame.evaluate(() => window.wp.customize.section("nota_stats").controls().map((control) => control.id));
-check("customizer: Visits and downloads has its four fields", ["nota_umami_id", "nota_umami_src", "nota_cf_token", "nota_show_downloads"].every((id) => statsControls.includes(id)), statsControls.join(", "));
+check("customizer: Visits and sign-ups has its three fields, and no download numbers", ["nota_umami_id", "nota_umami_src", "nota_cf_token"].every((id) => statsControls.includes(id)) && !statsControls.includes("nota_show_downloads"), statsControls.join(", "));
 await page.screenshot({ path: join(out, "customizer-visits.png") });
 
 const FAKE_UMAMI = "00000000-0000-4000-8000-000000000000";
@@ -805,8 +657,8 @@ await context.route("https://static.cloudflareinsights.com/**", (route) => route
 
 await customize({ nota_umami_id: `  ${FAKE_UMAMI.toUpperCase()} `, nota_cf_token: "<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{\"token\": \"0123456789abcdef0123456789abcdef\"}'></script>" });
 frame = await goto("/");
-const asEditor = await frame.evaluate(() => ({ scripts: document.querySelectorAll("script[data-website-id], script[data-cf-beacon]").length, tracked: document.querySelectorAll(".dl-file[data-umami-event]").length }));
-check("analytics: nothing counts the site's own editors", asEditor.scripts === 0 && asEditor.tracked === 6, JSON.stringify(asEditor));
+const asEditor = await frame.evaluate(() => ({ scripts: document.querySelectorAll("script[data-website-id], script[data-cf-beacon]").length }));
+check("analytics: nothing counts the site's own editors", asEditor.scripts === 0, JSON.stringify(asEditor));
 
 frame = await goto("/?as_visitor=1");
 const tracking = await frame.evaluate(() => {
@@ -816,25 +668,17 @@ const tracking = await frame.evaluate(() => {
     umami: umami && { src: umami.src, id: umami.dataset.websiteId, domains: umami.dataset.domains, dnt: umami.dataset.doNotTrack, defer: umami.defer },
     host: location.hostname,
     cf: cf && cf.getAttribute("data-cf-beacon"),
-    platforms: [...document.querySelectorAll(".dl-file")].map((a) => `${a.dataset.umamiEvent}:${a.dataset.umamiEventPlatform}`).sort(),
+    events: document.querySelectorAll("[data-umami-event]").length,
+    downloads: [...document.querySelectorAll('#download a[data-umami-event="Download"]')].map((a) => a.dataset.umamiEventPlatform),
   };
 });
 check("analytics: Umami's script, with the ID cleaned up, this site's domains and Do Not Track", !!tracking.umami && tracking.umami.src === "https://cloud.umami.is/script.js" && tracking.umami.id === FAKE_UMAMI && tracking.umami.domains.split(",").includes(tracking.host) && tracking.umami.dnt === "true" && tracking.umami.defer, JSON.stringify(tracking.umami));
 check("analytics: Cloudflare's beacon, with the token picked out of a pasted snippet", tracking.cf === '{"token":"0123456789abcdef0123456789abcdef"}', String(tracking.cf));
-check("analytics: each download link is a Download event with its build", JSON.stringify(tracking.platforms) === JSON.stringify(["Download:linux-arm64", "Download:linux-x64", "Download:mac-arm64", "Download:mac-x64", "Download:win-arm64", "Download:win-x64"]), tracking.platforms.join(" "));
+check("analytics: only the eight download links count as clicks, each with its build", tracking.events === 8 && tracking.downloads.length === 8 && new Set(tracking.downloads).size === 8, tracking.downloads.join(" "));
 
 await frame.waitForFunction(() => !!window.umami, null, { timeout: 30_000 }).catch(() => note("Umami's script did not load"));
 for (let i = 0; i < 20 && !umamiSent.some((sent) => sent?.type === "event" && !sent.payload?.name); i += 1) await page.waitForTimeout(500);
 check("analytics: Umami sends the page view", umamiSent.some((sent) => sent?.type === "event" && sent.payload?.website === FAKE_UMAMI && !sent.payload?.name), JSON.stringify(umamiSent).slice(0, 300));
-/* The link's own file is 0.9 GB: send it nowhere, and keep the attributes. */
-await frame.evaluate(() => {
-  const link = document.querySelector('.dl-file[data-umami-event-platform="win-x64"]');
-  link.href = `${location.href.split("#")[0]}#download`;
-});
-await frame.locator('.dl-file[data-umami-event-platform="win-x64"]').click();
-for (let i = 0; i < 20 && !umamiSent.some((sent) => sent?.payload?.name === "Download"); i += 1) await page.waitForTimeout(500);
-const click = umamiSent.find((sent) => sent?.payload?.name === "Download");
-check("analytics: a click on Windows x64 sends Download with platform win-x64", click?.payload?.data?.platform === "win-x64" && click?.payload?.website === FAKE_UMAMI, JSON.stringify(click ?? umamiSent.slice(-1)).slice(0, 300));
 note(`Umami was sent: ${umamiSent.map((sent) => sent?.payload?.name ?? "pageview").join(", ")}`);
 
 /* --- The beta sign-up page ---------------------------------------------------------------- */
@@ -848,21 +692,20 @@ await page.evaluate(async (source) => {
   await window.notaClient.writeFile("/wordpress/wp-content/mu-plugins/verify-mail.php", source);
 }, `<?php
 add_filter('pre_wp_mail', function ($null, $atts) {
+	if (in_array($atts['to'], (array) get_option('verify_mail_fail', array()), true)) {
+		return false;
+	}
 	$mails = get_option('verify_mails', array());
 	$mails[] = $atts;
 	update_option('verify_mails', $mails, false);
 	return true;
 }, 10, 2);
 `);
-await runPhp("make the beta pages", `<?php require_once '/wordpress/wp-load.php';
-wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'Beta','post_name'=>'beta','post_content'=>''));
-wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'Testers','post_name'=>'testers','post_content'=>'<!-- wp:shortcode -->[nota_beta_signup]<!-- /wp:shortcode -->'));
-echo 'ok';`);
 
 const betaRows = async () => JSON.parse((await runPhp("read the sign-ups", `<?php require_once '/wordpress/wp-load.php';
 $rows = array();
 foreach (get_posts(array('post_type'=>'nota_beta_tester','post_status'=>array('publish','trash'),'posts_per_page'=>-1,'orderby'=>'ID','order'=>'ASC')) as $p) {
-	$rows[] = array('id'=>$p->ID,'name'=>$p->post_title,'note'=>$p->post_content,'status'=>$p->post_status,'author'=>(int) $p->post_author,'email'=>get_post_meta($p->ID,'_nota_beta_email',true),'telegram'=>get_post_meta($p->ID,'_nota_beta_telegram',true),'devices'=>get_post_meta($p->ID,'_nota_beta_devices',true),'lang'=>get_post_meta($p->ID,'_nota_beta_lang',true),'sent'=>(int) get_post_meta($p->ID,'_nota_beta_sent',true));
+	$rows[] = array('id'=>$p->ID,'name'=>$p->post_title,'note'=>$p->post_content,'status'=>$p->post_status,'author'=>(int) $p->post_author,'email'=>get_post_meta($p->ID,'_nota_beta_email',true),'telegram'=>get_post_meta($p->ID,'_nota_beta_telegram',true),'devices'=>get_post_meta($p->ID,'_nota_beta_devices',true),'lang'=>get_post_meta($p->ID,'_nota_beta_lang',true),'sent'=>(int) get_post_meta($p->ID,'_nota_beta_sent',true),'quiet'=>(int) get_post_meta($p->ID,'_nota_beta_no_mail',true));
 }
 echo wp_json_encode(array('rows'=>$rows,'mails'=>get_option('verify_mails', array())));`)).text);
 const forgetLimits = () => runPhp("forget the hourly limit", `<?php require_once '/wordpress/wp-load.php'; global $wpdb;
@@ -926,8 +769,52 @@ const asVisitorForm = (frame) => frame.evaluate(() => {
   url.searchParams.set("as_visitor", "1");
   form.action = url.href;
 });
+/* Ticks a box by clicking its label, as a person would. The label goes to the middle
+   of the screen first, clear of the sticky header: a click that Playground's nested
+   frames send elsewhere would leave the box unticked, and the form unsent. */
+async function tick(frame, id) {
+  const box = frame.locator(`#${id}`);
+  for (let i = 0; i < 3 && !(await box.isChecked()); i += 1) {
+    await frame.evaluate((one) => document.querySelector(`label[for="${one}"]`).scrollIntoView({ block: "center" }), id);
+    await frame.locator(`label[for="${id}"]`).click();
+  }
+  if (!(await box.isChecked())) throw new Error(`clicking the label didn't tick #${id}`);
+}
+/* Clicks a form's button as a person would, then makes sure the form went: a click
+   that Playground's nested frames send elsewhere submits nothing, so the form is then
+   sent the way that button sends it, once. The button goes mid-screen first, clear of
+   sticky bars. */
+async function clickSubmit(target, locator) {
+  await locator.evaluate((el) => {
+    el.scrollIntoView({ block: "center" });
+    window.__notaSubmitted = false;
+    el.form?.addEventListener("submit", () => { window.__notaSubmitted = true; }, { once: true });
+  });
+  const landed = target.waitForNavigation({ waitUntil: "load", timeout: 120_000 });
+  landed.catch(() => {});
+  await locator.click({ timeout: 60_000 });
+  /* Gone already, or the form went: nothing more to do. */
+  /* Only this page's own false means no: a new page has no flag at all. */
+  const went = await target.evaluate(() => window.__notaSubmitted !== false).catch(() => true);
+  if (!went) {
+    note("a click went astray; sending the form as its button would");
+    await locator.evaluate((el) => el.form.requestSubmit(el)).catch(() => {});
+  }
+  await landed;
+}
 async function submitBeta(frame) {
-  await Promise.all([frame.waitForNavigation({ waitUntil: "load", timeout: 120_000 }), frame.locator(".beta-form__submit").click()]);
+  try {
+    await clickSubmit(frame, frame.locator(".beta-form__submit"));
+  } catch (error) {
+    const seen = await frame.evaluate(() => {
+      const button = document.querySelector(".beta-form__submit");
+      const rect = button?.getBoundingClientRect();
+      const top = rect && document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return { url: location.href, top: top && `${top.tagName}.${top.className}`, invalid: [...document.querySelectorAll(".beta-form :invalid")].map((el) => el.name) };
+    }).catch((inner) => ({ gone: String(inner).slice(0, 200) }));
+    note(`the sign-up didn't go through: ${JSON.stringify(seen)}`);
+    throw error;
+  }
   await page.waitForTimeout(300);
   return waitForWp();
 }
@@ -945,6 +832,50 @@ const postBeta = (frame, fields, headers = {}) => frame.evaluate(async ([entries
   return { url: response.url, cache: response.headers.get("cache-control") ?? "", done: /[?&]thanks=1/.test(response.url), busy: /Too many sign-ups/.test(text), full: /a lot of sign-ups today/.test(text), closed: /taking sign-ups/.test(text), errors: (text.match(/class="field__error"/g) || []).length };
 }, [fields, headers]);
 const tester = (n, extra = {}) => ({ nota_beta_name: `Tester ${n}`, nota_beta_email: `tester${n}@example.com`, nota_beta_telegram: `tester_${n}`, "nota_beta_devices[]": ["linux"], nota_beta_consent: "1", ...extra });
+
+/* Since 1.6.0 the home page holds no sign-up form: the downloads took the band's place. */
+frame = await goto("/?as_visitor=1");
+const homeForm = await frame.evaluate(() => !!document.querySelector("#join, .beta-form"));
+check("band: with no beta page, the home page has no sign-up form", !homeForm);
+umamiSent.length = 0;
+await runPhp("forget the band's sign-up", `<?php require_once '/wordpress/wp-load.php';
+foreach (get_posts(array('post_type'=>'nota_beta_tester','post_status'=>'any','posts_per_page'=>-1,'fields'=>'ids')) as $id) { wp_delete_post($id, true); }
+delete_option('verify_mails');
+echo 'ok';`);
+await forgetLimits();
+
+await runPhp("make the beta pages", `<?php require_once '/wordpress/wp-load.php';
+wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'Beta','post_name'=>'beta','post_content'=>''));
+wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'Testers','post_name'=>'testers','post_content'=>'<!-- wp:shortcode -->[nota_beta_signup]<!-- /wp:shortcode -->'));
+echo 'ok';`);
+
+/* With a beta page, the landing page still sends its buttons to the downloads; only the
+   beta page itself signs people up. */
+for (const lang of ["en", "am"]) {
+  frame = await goto(lang === "en" ? "/?as_visitor=1" : "/?lang=am&as_visitor=1");
+  const facts = await frame.evaluate((sel) => ({ signup: [...document.querySelectorAll(sel)].map((a) => a.getAttribute("href")), band: !!document.querySelector("#join, .beta-form"), links: [...document.querySelectorAll("a[href]")].map((a) => a.href), html: document.documentElement.outerHTML }), SIGNUP);
+  check(`band ${lang}: with a beta page, the five buttons still go to the downloads, and there is no band`, facts.signup.length === 5 && facts.signup.every((href) => href === "#download") && !facts.band && !notices(facts.html), facts.signup.join(" "));
+  check(`band ${lang}: no link to GitHub or release notes, and files only from the release folder`, gone(facts.links).length === 0, gone(facts.links).join(" "));
+  if (lang === "en") {
+    await axe(frame, "landing with the downloads");
+    await shootPart("landing-download-en", "#download", 1440);
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+}
+frame = await goto("/whats-new/?as_visitor=1");
+landed = await landedAt();
+check("gone: an old release notes page leads to the downloads, beta page or not", /\/$/.test(landed.path) && landed.hash === "#download", JSON.stringify(landed));
+frame = await goto("/releases/?lang=am&as_visitor=1");
+landed = await landedAt();
+check("gone: /releases/ in Amharic leads to the Amharic downloads", /\/$/.test(landed.path) && landed.hash === "#download" && new URLSearchParams(landed.search).get("lang") === "am", JSON.stringify(landed));
+frame = await goto("/release-notes/?as_visitor=1");
+landed = await landedAt();
+check("gone: so does /release-notes/", /\/$/.test(landed.path) && landed.hash === "#download", JSON.stringify(landed));
+frame = await goto("/beta/?as_visitor=1");
+const ownCta = await frame.evaluate(() => document.querySelector(".site-header__cta")?.getAttribute("href"));
+check("beta: on the beta page, the header's button goes to its own form", ownCta === "#signup", String(ownCta));
+const betaPageLinks = await frame.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.href));
+check("beta: the beta page has no link to GitHub or a download", gone(betaPageLinks).length === 0, gone(betaPageLinks).join(" "));
 
 for (const [lang, query] of [["en", "/beta/?as_visitor=1"], ["am", "/beta/?lang=am&as_visitor=1"]]) {
   consoleErrors = [];
@@ -1016,10 +947,10 @@ await asVisitorForm(frame);
 await frame.locator("#beta-name").fill("Abebe Kebede");
 await frame.locator("#beta-email").fill("Abebe@Example.com");
 await frame.locator("#beta-telegram").fill("https://t.me/abebe_k");
-await frame.locator('label[for="beta-device-mac"]').click();
-await frame.locator('label[for="beta-device-android"]').click();
+await tick(frame, "beta-device-mac");
+await tick(frame, "beta-device-android");
 await frame.locator("#beta-note").fill("Lecture notes & meetings, ለማስታወሻ");
-await frame.locator('label[for="beta-consent"]').click();
+await tick(frame, "beta-consent");
 const sentBefore = umamiSent.length;
 frame = await submitBeta(frame);
 beta = await betaFacts(frame);
@@ -1053,8 +984,8 @@ await asVisitorForm(frame);
 await frame.locator("#beta-name").fill("ሰላም ታደሰ");
 await frame.locator("#beta-email").fill("selam@example.com");
 await frame.locator("#beta-telegram").fill("@selam_t");
-await frame.locator('label[for="beta-device-windows"]').click();
-await frame.locator('label[for="beta-consent"]').click();
+await tick(frame, "beta-device-windows");
+await tick(frame, "beta-consent");
 frame = await submitBeta(frame);
 beta = await betaFacts(frame);
 stored = await betaRows();
@@ -1073,8 +1004,8 @@ for (const [label, website] of [["an address already on the list", ""], ["a robo
   await frame.locator("#beta-name").fill("Again");
   await frame.locator("#beta-email").fill(website ? "robot@example.com" : "selam@example.com");
   await frame.locator("#beta-telegram").fill("@again_t");
-  await frame.locator('label[for="beta-device-linux"]').click();
-  await frame.locator('label[for="beta-consent"]').click();
+  await tick(frame, "beta-device-linux");
+  await tick(frame, "beta-consent");
   await frame.evaluate((value) => { document.querySelector("#beta-website").value = value; }, website);
   frame = await submitBeta(frame);
   beta = await betaFacts(frame);
@@ -1138,11 +1069,13 @@ await asVisitorForm(frame);
 await frame.locator("#beta-name").fill("Shortcode Tester");
 await frame.locator("#beta-email").fill("shortcode@example.com");
 await frame.locator("#beta-telegram").fill("shortcode_t");
-await frame.locator('label[for="beta-device-iphone"]').click();
-await frame.locator('label[for="beta-consent"]').click();
+await tick(frame, "beta-device-iphone");
+await tick(frame, "beta-consent");
 frame = await submitBeta(frame);
 beta = await betaFacts(frame);
 check("beta: and it thanks there too", beta.done === "You're on the list." && /\/testers\/\?thanks=1/.test(beta.url) && (await betaRows()).rows.length === 9, `${beta.done} ${beta.url}`);
+const testersLinks = await frame.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.href));
+check("beta: the page with the shortcode has no link to GitHub or a download", gone(testersLinks).length === 0, gone(testersLinks).join(" "));
 
 /* Closed, the page says so and keeps nothing. */
 await customize({ nota_beta_open: false });
@@ -1150,6 +1083,9 @@ frame = await goto("/beta/?as_visitor=1");
 beta = await betaFacts(frame);
 sent = await postBeta(frame, tester(20));
 check("beta: closed, the page says so and keeps nothing", !!beta.closed && beta.fields.length === 0 && sent.closed && !sent.done && (await betaRows()).rows.length === 9, `${beta.closed} / ${JSON.stringify(sent)}`);
+frame = await goto("/?as_visitor=1");
+const shut = await frame.evaluate((sel) => ({ signup: [...document.querySelectorAll(sel)].map((a) => a.getAttribute("href")), closed: !!document.querySelector("#join .beta-closed"), html: document.documentElement.outerHTML }), SIGNUP);
+check("beta: closed, the landing page keeps its download buttons, with no band", shut.signup.length === 5 && shut.signup.every((href) => href === "#download") && !shut.closed && !notices(shut.html), `${shut.signup.join(" ")} closed ${shut.closed}`);
 await customize({ nota_beta_open: true, nota_beta_notify: false });
 frame = await goto("/beta/?as_visitor=1");
 sent = await postBeta(frame, tester(21));
@@ -1184,6 +1120,8 @@ const listed = () => frame.evaluate(() => ({
     return row && { telegram: row.querySelector(".column-nota_telegram a")?.href, devices: row.querySelector(".column-nota_devices")?.textContent.trim(), lang: row.querySelector(".column-nota_lang")?.textContent.trim(), sent: row.querySelector(".column-nota_sent")?.textContent.trim(), mark: row.querySelector(".nota_sent a")?.href, note: row.querySelector(".column-nota_email .description")?.textContent.trim() };
   })(),
   bulk: [...document.querySelectorAll("#bulk-action-selector-top option")].map((option) => option.value),
+  mailMenu: !!document.querySelector('#adminmenu a[href$="page=nota-beta-mail"]'),
+  mailButton: document.querySelector('.tablenav.top a[href*="page=nota-beta-mail"]')?.textContent.trim(),
   waiting: document.querySelector(".subsubsub .nota_waiting")?.textContent.trim(),
   csv: document.querySelector('a[href*="action=nota_beta_csv"]')?.href,
   html: document.documentElement.outerHTML,
@@ -1193,7 +1131,8 @@ check("admin: Beta testers is in the menu, with every sign-up", admin.menu && ad
 check("admin: its columns", JSON.stringify(admin.heads.slice(-7)) === JSON.stringify(["Name", "Email", "Telegram", "Devices", "Language", "Link sent", "Signed up"]), admin.heads.join(", "));
 check("admin: no Add New, no edit link, but boxes for bulk actions", !admin.add && !admin.linkedName && admin.boxes === 10, JSON.stringify({ add: admin.add, linked: admin.linkedName, boxes: admin.boxes }));
 check("admin: a row's Telegram, devices, language and note", admin.abebe?.telegram === "https://t.me/abebe_k" && admin.abebe?.devices === "Mac, Android phone" && admin.abebe?.lang === "English" && /Lecture notes & meetings/.test(admin.abebe?.note ?? ""), JSON.stringify(admin.abebe));
-check("admin: bulk actions mark the link or trash, and nothing edits", JSON.stringify(admin.bulk) === JSON.stringify(["-1", "nota_beta_sent", "nota_beta_unsent", "trash"]), admin.bulk.join(", "));
+check("admin: bulk actions email, mark the link or trash, and nothing edits", JSON.stringify(admin.bulk) === JSON.stringify(["-1", "nota_beta_email", "nota_beta_sent", "nota_beta_unsent", "trash"]), admin.bulk.join(", "));
+check("admin: Email testers in the menu and beside Download CSV", admin.mailMenu && admin.mailButton === "Email testers", `${admin.mailMenu} ${admin.mailButton}`);
 check("admin: Waiting for the link counts everyone at first", admin.waiting === "Waiting for the link (10)", String(admin.waiting));
 check("admin: no PHP notices in the list", !notices(admin.html), notices(admin.html));
 await shoot("admin-beta-testers", 1440, false);
@@ -1214,7 +1153,7 @@ const csv = await frame.evaluate(async (href) => {
   return { type: response.headers.get("content-type"), disposition: response.headers.get("content-disposition"), bom: [...bytes.slice(0, 3)].join(","), text: new TextDecoder().decode(bytes) };
 }, admin.csv);
 const csvLines = csv.text.trim().split("\n");
-check("admin: Download CSV gives everyone, oldest first, readable in Excel", /text\/csv/.test(csv.type ?? "") && /attachment; filename="nota-beta-testers-/.test(csv.disposition ?? "") && csv.bom === "239,187,191" && csvLines.length === 11 && csvLines[0] === '"Signed up",Name,Email,Telegram,"Telegram link",Devices,Language,Note,"Link sent"' && /"Abebe Kebede",abebe@example\.com,abebe_k,https:\/\/t\.me\/abebe_k,"Mac, Android phone",English,"Lecture notes & meetings, ለማስታወሻ",\d{4}-/.test(csvLines[1]) && /ሰላም ታደሰ/.test(csvLines[2]), csvLines.slice(0, 3).join(" ;; "));
+check("admin: Download CSV gives everyone, oldest first, readable in Excel", /text\/csv/.test(csv.type ?? "") && /attachment; filename="nota-beta-testers-/.test(csv.disposition ?? "") && csv.bom === "239,187,191" && csvLines.length === 11 && csvLines[0] === '"Signed up",Name,Email,Telegram,"Telegram link",Devices,Language,Note,"Link sent","No emails since"' && /"Abebe Kebede",abebe@example\.com,abebe_k,https:\/\/t\.me\/abebe_k,"Mac, Android phone",English,"Lecture notes & meetings, ለማስታወሻ",\d{4}-/.test(csvLines[1]) && /ሰላም ታደሰ/.test(csvLines[2]), csvLines.slice(0, 3).join(" ;; "));
 check("admin: a cell that a spreadsheet would run is defused", csv.text.includes(",'=1+1,"), (csvLines.find((line) => line.includes("=1+1")) ?? "").slice(0, 80));
 check("admin: a backslash before a quote can't end a cell early", csv.text.includes(',"x\\"",=1+1,""",'), (csvLines.find((line) => line.includes("x\\")) ?? "").slice(0, 80));
 const csvNoNonce = await frame.evaluate(async (href) => (await fetch(href.replace(/_wpnonce=[^&]+/, "_wpnonce=0"))).status, admin.csv);
@@ -1227,6 +1166,305 @@ await page.waitForTimeout(3000);
 const betaControls = await frame.evaluate(() => window.wp.customize.section("nota_copy_beta").controls().map((control) => control.id));
 check("customizer: Beta sign-up page has its switches and words", betaControls[0] === "nota_beta_open" && betaControls[1] === "nota_beta_notify" && betaControls.includes("nota_beta_title_am") && betaControls.includes("nota_beta_closed_en"), betaControls.slice(0, 6).join(", "));
 await page.screenshot({ path: join(out, "customizer-beta.png") });
+
+/* --- Emailing the testers -------------------------------------------------------------------- */
+
+const MAIL = "/wp-admin/edit.php?post_type=nota_beta_tester&page=nota-beta-mail";
+/* The sending page carries on by itself after 1.5 s. While this tab's sessionStorage
+   holds nota-hold, it waits, so a check can read a batch before the next one starts. */
+await context.addInitScript(() => {
+  const submit = HTMLFormElement.prototype.submit;
+  HTMLFormElement.prototype.submit = function () {
+    try {
+      if (this.matches("[data-nota-mail-continue]") && sessionStorage.getItem("nota-hold")) return undefined;
+    } catch {
+      /* No storage: carry on as the page would. */
+    }
+    return submit.call(this);
+  };
+});
+const mailsNow = async () => (await betaRows()).mails;
+const mailFacts = () => frame.evaluate(() => ({
+  heads: [...document.querySelectorAll(".nota-mail h2, .nota-mail h3")].map((el) => el.textContent.trim().replace(/\s+/g, " ")),
+  groups: [...document.querySelectorAll('input[name="group"]')].map((el) => `${el.value}${el.checked ? "*" : ""} ${el.parentElement.textContent.trim()}`),
+  notices: [...document.querySelectorAll(".nota-mail .notice")].map((el) => el.textContent.trim().replace(/\s+/g, " ")),
+  previews: [...document.querySelectorAll(".nota-mail__preview")].map((el) => ({ lang: el.lang, to: el.querySelector("dd")?.textContent.trim(), subject: el.querySelector("dd strong")?.textContent, body: el.querySelector("pre")?.textContent })),
+  buttons: [...document.querySelectorAll(".nota-mail button, .nota-mail a.button, .nota-mail input[type=submit]")].map((el) => (el.value || el.textContent).trim()),
+  log: [...document.querySelectorAll(".nota-mail table.widefat tbody tr")].map((tr) => [...tr.cells].map((td) => td.textContent.trim().replace(/\s+/g, " ")).join(" | ")),
+  values: Object.fromEntries([...document.querySelectorAll(".nota-mail input[type=text], .nota-mail input[type=email], .nota-mail textarea")].map((el) => [el.name, el.value])),
+  markSent: !!document.querySelector('.nota-mail input[name="mark_sent"]:checked'),
+  auto: !!document.querySelector("[data-nota-mail-continue]"),
+  keep: [...document.querySelectorAll('.nota-mail form input[type=hidden][name="ids"]')].map((el) => el.value),
+  text: document.querySelector(".nota-mail")?.innerText ?? "",
+  html: document.documentElement.outerHTML,
+}));
+async function pressOn(locator) {
+  await clickSubmit(frame, locator);
+  await page.waitForTimeout(300);
+  frame = await waitForWp();
+  return mailFacts();
+}
+const press = (label) => pressOn(frame.locator(".nota-mail button", { hasText: label }).first());
+/* The page goes on by itself, so wait for it to settle on a result. */
+async function settle(pattern) {
+  for (let i = 0; i < 90; i += 1) {
+    frame = await waitForWp();
+    const text = await frame.evaluate(() => document.querySelector(".nota-mail")?.innerText ?? "").catch(() => "");
+    if (pattern.test(text)) break;
+    await page.waitForTimeout(1000);
+  }
+  return mailFacts();
+}
+const me = JSON.parse((await runPhp("who am I", `<?php require_once '/wordpress/wp-load.php'; $u = get_userdata(1); echo wp_json_encode(array('email' => $u->user_email, 'name' => $u->display_name));`)).text);
+
+/* One tester asks for no more: the list's row link. */
+let people = (await betaRows()).rows.filter((row) => row.status === "publish");
+const quietOne = people.find((row) => /^Tester \d+$/.test(row.name));
+const rowFacts = (email) => frame.evaluate((address) => {
+  const row = [...document.querySelectorAll("#the-list tr")].find((tr) => tr.textContent.includes(address));
+  return row && { link: row.querySelector(".nota_quiet a")?.href, label: row.querySelector(".nota_quiet a")?.textContent.trim(), note: [...row.querySelectorAll(".column-nota_email .description")].map((el) => el.textContent.trim()).join(" ") };
+}, email);
+frame = await goto("/wp-admin/edit.php?post_type=nota_beta_tester");
+let quietRow = await rowFacts(quietOne.email);
+check("email: each row has Stop emails", quietRow?.label === "Stop emails", JSON.stringify(quietRow));
+await frame.goto(quietRow.link, { waitUntil: "load" });
+frame = await goto("/wp-admin/edit.php?post_type=nota_beta_tester");
+quietRow = await rowFacts(quietOne.email);
+people = (await betaRows()).rows.filter((row) => row.status === "publish");
+check("email: Stop emails marks the tester, and the row says so", /Asked for no emails, /.test(quietRow?.note ?? "") && quietRow?.label === "Email again" && people.find((row) => row.id === quietOne.id)?.quiet > 0, JSON.stringify(quietRow));
+
+const wanted = people.filter((row) => !row.quiet);
+const en = wanted.filter((row) => row.lang !== "am");
+const am = wanted.filter((row) => row.lang === "am");
+frame = await goto(MAIL);
+let mf = await mailFacts();
+check("email: the screen, with each group's count and who is left out", !notices(mf.html) && mf.groups[0] === `waiting* Everyone still waiting for the link (${wanted.filter((row) => !row.sent).length})` && mf.groups[1] === `all Everyone on the list (${wanted.length})` && /One tester asked for no more emails, and is left out\./.test(mf.text) && mf.values.reply_to === "rzcodes.biz@gmail.com", `${mf.groups.join(" ; ")} / ${mf.values.reply_to} / ${notices(mf.html)}`);
+await shoot("admin-email-compose", 1440);
+await page.setViewportSize({ width: 1440, height: 900 });
+
+await frame.locator("#nota-mail-subject-en").fill("Only a subject");
+mf = await pressOn(frame.locator("#submit"));
+check("email: a subject with no message comes back, with what was typed", mf.notices.some((text) => /English email needs both a subject and a message/.test(text)) && mf.values.subject_en === "Only a subject", mf.notices.join(" | "));
+/* Past the browser's own check, as a browser without one would send it. */
+await frame.locator("#nota-mail-reply").fill("replies@example");
+await frame.evaluate(() => { document.querySelector(".nota-mail form").noValidate = true; });
+mf = await pressOn(frame.locator("#submit"));
+check("email: a mistyped address for replies comes back as typed, never quietly dropped", mf.notices.some((text) => /^Replies go to needs an email address you read/.test(text)) && mf.values.reply_to === "replies@example", `${mf.values.reply_to} / ${mf.notices.join(" | ")}`);
+await frame.locator("#nota-mail-reply").fill("rzcodes.biz@gmail.com");
+
+await frame.locator('input[name="group"][value="all"]').check();
+await frame.locator("#nota-mail-subject-en").fill("Hello {name}");
+await frame.locator("#nota-mail-body-en").fill("Hi {name},\n\nThe beta is ready: https://example.com/beta\n<b>Not bold</b>\n\nThanks");
+await frame.locator("#nota-mail-subject-am").fill("ሰላም {name}");
+await frame.locator("#nota-mail-body-am").fill("ሰላም {name}፣\n\nሙከራው ዝግጁ ነው።");
+await frame.locator('input[name="mark_sent"]').check();
+mf = await pressOn(frame.locator("#submit"));
+check("email: the review counts who gets which language", mf.heads[0] === `This goes to ${wanted.length} testers: ${en.length} in English and ${am.length} in Amharic.`, mf.heads[0]);
+const [previewEn, previewAm] = mf.previews;
+check("email: the English preview, with {name} filled in, markup shown as typed, and the line on stopping them", previewEn?.lang === "en" && previewEn.to === en[0].email && previewEn.subject === `Hello ${en[0].name}` && previewEn.body.startsWith(`Hi ${en[0].name},`) && previewEn.body.includes("<b>Not bold</b>") && /\n\n-- \nYou're getting this because you signed up to test Nota at \S+\. If you'd rather not get these emails, reply to this one and tell us\.$/.test(previewEn.body), JSON.stringify(previewEn).slice(0, 500));
+check("email: and the Amharic preview, with the Amharic line", previewAm?.lang === "am" && previewAm.subject === `ሰላም ${am[0].name}` && /ኢሜይሎች ማግኘት ካልፈለጉ/.test(previewAm.body), JSON.stringify(previewAm).slice(0, 300));
+check("email: the review's buttons", mf.buttons.includes(`Send to ${wanted.length} testers`) && mf.buttons.includes(`Send a test to me (${me.email})`) && mf.buttons.includes("Back to editing") && !notices(mf.html), mf.buttons.join(" | "));
+await shoot("admin-email-review", 1440);
+await page.setViewportSize({ width: 1440, height: 900 });
+
+mf = await press("Back to editing");
+check("email: Back to editing keeps the whole message", mf.values.subject_en === "Hello {name}" && mf.values.body_am === "ሰላም {name}፣\n\nሙከራው ዝግጁ ነው።" && mf.groups.some((group) => group.startsWith("all*")) && mf.markSent, JSON.stringify(mf.values).slice(0, 300));
+frame = await goto(MAIL);
+mf = await mailFacts();
+check("email: so does leaving the screen and opening it again", mf.values.subject_en === "Hello {name}" && mf.values.reply_to === "rzcodes.biz@gmail.com" && mf.groups.some((group) => group.startsWith("all*")) && mf.markSent, JSON.stringify(mf.values).slice(0, 300));
+mf = await pressOn(frame.locator("#submit"));
+
+let before = (await mailsNow()).length;
+mf = await press("Send a test to me");
+let caught = (await mailsNow()).slice(before);
+check("email: a test goes to me alone, in each language, marked [Test]", caught.length === 2 && caught.every((one) => one.to === me.email) && caught.map((one) => one.subject).join("|") === `[Test] Hello ${me.name}|[Test] ሰላም ${me.name}` && mf.notices.some((text) => text.startsWith(`A test went to ${me.email}.`)) && /^This goes to/.test(mf.heads[0] ?? ""), JSON.stringify(caught.map((one) => [one.to, one.subject])) + " " + mf.notices.join(" | "));
+
+before = (await mailsNow()).length;
+mf = await press(`Send to ${wanted.length} testers`);
+mf = await settle(/Sent to|Stopped/);
+caught = (await mailsNow()).slice(before);
+let rows = (await betaRows()).rows;
+check("email: Send goes to each tester once", caught.length === wanted.length && new Set(caught.map((one) => one.to)).size === wanted.length && wanted.every((row) => caught.some((one) => one.to === row.email)), `${caught.length} of ${wanted.length}`);
+check("email: and says how it went", mf.notices.some((text) => text === `Sent to ${wanted.length} of ${wanted.length} testers.`), mf.notices.join(" | "));
+check("email: nothing to the tester who asked for none", !caught.some((one) => one.to === quietOne.email));
+const toEn = caught.find((one) => one.to === en[0].email);
+const toAm = caught.find((one) => one.to === am[0].email);
+check("email: each gets their language and name, as plain text, with replies to the site's address", toEn?.subject === `Hello ${en[0].name}` && toEn.message.startsWith(`Hi ${en[0].name},`) && toEn.message.includes("<b>Not bold</b>") && toAm?.subject === `ሰላም ${am[0].name}` && toAm.message.startsWith(`ሰላም ${am[0].name}፣`) && JSON.stringify(toEn.headers) === JSON.stringify(["Content-Type: text/plain; charset=UTF-8", "Reply-To: rzcodes.biz@gmail.com"]), JSON.stringify(toEn).slice(0, 400));
+check("email: each one it reached is marked as having the link, and the quiet one isn't", wanted.every((row) => rows.find((one) => one.id === row.id)?.sent > 0) && !rows.find((one) => one.id === quietOne.id)?.sent, "");
+check("email: Sent before lists it", mf.log.length === 1 && mf.log[0].includes("Hello {name}") && mf.log[0].includes(`${wanted.length} of ${wanted.length}`), mf.log.join(" ;; "));
+await shoot("admin-email-sent", 1440);
+await page.setViewportSize({ width: 1440, height: 900 });
+
+/* More than one batch: 25 testers on iPhone, still waiting. */
+const extra = JSON.parse((await runPhp("add 25 testers", `<?php require_once '/wordpress/wp-load.php';
+$ids = array();
+for ($n = 1; $n <= 25; $n++) {
+	$id = wp_insert_post(array('post_type'=>'nota_beta_tester','post_status'=>'publish','post_title'=>"Phone tester $n",'post_content'=>''));
+	update_post_meta($id, '_nota_beta_email', "phone$n@example.com");
+	update_post_meta($id, '_nota_beta_telegram', "phone_$n");
+	update_post_meta($id, '_nota_beta_devices', 'iphone');
+	update_post_meta($id, '_nota_beta_lang', $n <= 5 ? 'am' : 'en');
+	$ids[] = $id;
+}
+/* After the 25, so the first 25 are still the iPhone ones. */
+for ($n = 1; $n <= 2; $n++) {
+	$id = wp_insert_post(array('post_type'=>'nota_beta_tester','post_status'=>'publish','post_title'=>"Android tester $n",'post_content'=>''));
+	update_post_meta($id, '_nota_beta_email', "android$n@example.com");
+	update_post_meta($id, '_nota_beta_devices', 'android');
+	update_post_meta($id, '_nota_beta_lang', 'en');
+	$ids[] = $id;
+}
+echo wp_json_encode($ids);`)).text);
+mf = await press("Write another email");
+await frame.locator('input[name="devices[]"][value="iphone"]').check();
+await frame.locator("#nota-mail-subject-en").fill("Batch {name}");
+await frame.locator("#nota-mail-body-en").fill("Hi {name}, one of many.");
+mf = await pressOn(frame.locator("#submit"));
+check("email: a device narrows the group, and the one language written goes to all, Amharic sign-ups too", mf.heads[0] === "This goes to 25 testers: 25 in English.", mf.heads[0]);
+before = (await mailsNow()).length;
+await frame.evaluate(() => sessionStorage.setItem("nota-hold", "1"));
+mf = await press("Send to 25 testers");
+check("email: the first batch is 20, and the page goes on by itself", /^Sending: 20 of 25 done/.test(mf.heads[0] ?? "") && mf.auto && (await mailsNow()).length - before === 20, `${mf.heads[0]} auto ${mf.auto}`);
+/* Still held while the button is pressed, so the page's own timer can't fire with it. */
+mf = await press("Send the next 5");
+await frame.evaluate(() => sessionStorage.removeItem("nota-hold"));
+mf = await settle(/Sent to|Stopped/);
+caught = (await mailsNow()).slice(before);
+check("email: by itself it sends the rest, each tester once", mf.notices.some((text) => text === "Sent to 25 of 25 testers.") && caught.length === 25 && new Set(caught.map((one) => one.to)).size === 25 && caught.every((one) => /^phone\d+@example\.com$/.test(one.to)), `${caught.length} sent; ${mf.notices.join(" | ")}`);
+
+/* Paused, one batch a press; a lock held elsewhere; a dead lock; Stop. */
+const startJob = (count, stop = false) => runPhp(`start a job of ${count}`, `<?php require_once '/wordpress/wp-load.php';
+$job = get_option('nota_beta_mail_job');
+$job['queue'] = array_slice(array_map('intval', json_decode('${JSON.stringify(extra)}')), 0, ${count});
+$job['total'] = ${count}; $job['sent'] = 0; $job['skipped'] = 0; $job['failed'] = array(); $job['error'] = ''; $job['started'] = time() + ${count};
+unset($job['finished'], $job['stopped'], $job['sending']);
+update_option('nota_beta_mail_job', $job, false);
+${stop ? "update_option('nota_beta_mail_stop', time(), false);" : ""}
+echo 'ok';`);
+const lockRows = async () => (await runPhp("look for the lock", `<?php require_once '/wordpress/wp-load.php'; global $wpdb; echo (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name = 'nota_beta_mail_lock'");`)).text.trim();
+
+await startJob(25);
+/* The two Android testers, ticked in the list while this goes out. */
+const ticked = `${extra[25]},${extra[26]}`;
+const waits = "The 2 testers you ticked in the list wait for the next email, after this one.";
+frame = await goto(`${MAIL}&paused=1&testers=${ticked}`);
+mf = await mailFacts();
+check("email: paused, the page waits and says what the button sends", mf.heads[0] === "Sending: 0 of 25 done" && mf.buttons.includes("Send the next 20") && mf.buttons.includes("Carry on by itself") && !mf.auto, `${mf.heads[0]} ${mf.buttons.join(" | ")} auto ${mf.auto}`);
+check("email: testers ticked in the list meanwhile are kept for the next email", mf.notices.includes(waits) && mf.keep.length === 2 && mf.keep.every((value) => value === ticked), `${mf.notices.join(" | ")} / ${mf.keep.join(" ; ")}`);
+before = (await mailsNow()).length;
+mf = await press("Send the next 20");
+caught = (await mailsNow()).slice(before);
+check("email: one press sends one batch of 20, and it stays paused", caught.length === 20 && mf.heads[0] === "Sending: 20 of 25 done" && mf.buttons.includes("Send the next 5") && !mf.auto, `${caught.length} sent; ${mf.heads[0]}`);
+check("email: and still keeps the ticked testers", mf.notices.includes(waits) && mf.keep.every((value) => value === ticked) && mf.keep.length === 2, `${mf.notices.join(" | ")} / ${mf.keep.join(" ; ")}`);
+await runPhp("hold the lock", `<?php require_once '/wordpress/wp-load.php'; global $wpdb; $wpdb->insert($wpdb->options, array('option_name'=>'nota_beta_mail_lock','option_value'=>(string) time(),'autoload'=>'off')); echo 'ok';`);
+before = (await mailsNow()).length;
+mf = await press("Send the next 5");
+caught = (await mailsNow()).slice(before);
+check("email: while another page holds the lock, nothing goes out, and the page says why", caught.length === 0 && mf.notices.some((text) => /Another page is sending this email just now/.test(text)) && mf.heads[0] === "Sending: 20 of 25 done", `${caught.length} sent; ${mf.notices.join(" | ")}`);
+await runPhp("leave a dead lock", `<?php require_once '/wordpress/wp-load.php'; global $wpdb; $wpdb->update($wpdb->options, array('option_value'=>(string) (time() - 600)), array('option_name'=>'nota_beta_mail_lock')); echo 'ok';`);
+await runPhp("one asks for no emails, one goes to the trash", `<?php require_once '/wordpress/wp-load.php'; update_post_meta(${extra[20]}, '_nota_beta_no_mail', time()); wp_trash_post(${extra[21]}); echo 'ok';`);
+before = (await mailsNow()).length;
+mf = await press("Send the next 5");
+caught = (await mailsNow()).slice(before);
+check("email: a lock left by a request that died is taken over, and let go after", caught.length === 3 && (await lockRows()) === "0", `${caught.length} sent; lock ${await lockRows()}`);
+check("email: testers trashed or quiet since it was written are left out, and counted", mf.notices.some((text) => text === "Sent to 23 of 25 testers. 2 left out: trashed, or they asked for no emails, while it went out.") && !caught.some((one) => one.to === "phone21@example.com" || one.to === "phone22@example.com"), mf.notices.join(" | "));
+check("email: the result still keeps the ticked testers for Write another email", mf.notices.includes(waits) && mf.keep.length >= 1 && mf.keep.every((value) => value === ticked), `${mf.notices.join(" | ")} / ${mf.keep.join(" ; ")}`);
+
+await startJob(3);
+frame = await goto(`${MAIL}&paused=1`);
+before = (await mailsNow()).length;
+mf = await press("Stop sending");
+caught = (await mailsNow()).slice(before);
+check("email: Stop sending stops before anything more goes out", caught.length === 0 && mf.notices.some((text) => text.startsWith("Stopped. It reached 0 of 3 testers.")) && /\(stopped\)/.test(mf.log[0] ?? ""), `${caught.length} sent; ${mf.notices.join(" | ")}; ${mf.log[0]}`);
+await startJob(3, true);
+frame = await goto(`${MAIL}&paused=1`);
+mf = await mailFacts();
+const stopping = /Stopping after the email going out now/.test(mf.text);
+before = (await mailsNow()).length;
+mf = await press("Send the next 3");
+caught = (await mailsNow()).slice(before);
+const stopLeft = (await runPhp("look for the stop", `<?php require_once '/wordpress/wp-load.php'; echo wp_json_encode(get_option('nota_beta_mail_stop'));`)).text.trim();
+check("email: a Stop pressed while a batch goes out shows, and that batch sends nothing more", stopping && caught.length === 0 && mf.notices.some((text) => text.startsWith("Stopped. It reached 0 of 3 testers.")) && stopLeft === "false", `${stopping} ${caught.length} sent; ${mf.notices.join(" | ")}; stop ${stopLeft}`);
+
+/* Ticked in the list, one fails, and is tried again. */
+const pair = (await betaRows()).rows.filter((row) => row.status === "publish" && /^Tester \d+$/.test(row.name) && !row.quiet).slice(0, 2);
+await runPhp("make one address fail", `<?php require_once '/wordpress/wp-load.php'; update_option('verify_mail_fail', array('${pair[0].email}'), false); echo 'ok';`);
+/* Oldest first, so the pair is on the first page, ahead of the 25. */
+frame = await goto("/wp-admin/edit.php?post_type=nota_beta_tester&orderby=date&order=asc");
+for (const row of pair) await frame.locator(`#cb-select-${row.id}`).check();
+await frame.locator("#bulk-action-selector-top").selectOption("nota_beta_email");
+mf = await pressOn(frame.locator("#doaction"));
+/* As testers=, which wp-admin leaves in the address bar, where it takes ids= out. */
+check("email: Email them opens the screen, which first shows the last send and keeps the ticked ones", /[?&]testers=\d+(%2C|,)\d+/.test(frame.url()) && mf.buttons.includes("Write another email") && mf.notices.includes("The 2 testers you ticked in the list wait for the next email, after this one."), `${frame.url()} / ${mf.notices.join(" | ")}`);
+mf = await press("Write another email");
+check("email: then the testers ticked in the list are picked", mf.groups.includes("selected* The 2 testers you ticked in the list"), mf.groups.join(" ; "));
+await frame.locator("#nota-mail-subject-en").fill("Two of you");
+await frame.locator("#nota-mail-body-en").fill("Hi {name}.");
+mf = await pressOn(frame.locator("#submit"));
+check("email: the review says two", mf.heads[0] === "This goes to 2 testers: 2 in English.", mf.heads[0]);
+/* Another tab changes the message before Send is pressed in this one. */
+await frame.evaluate(async (ids) => {
+  const nonce = document.querySelector('.nota-mail input[name="_wpnonce"]').value;
+  const body = new URLSearchParams({ action: "nota_beta_mail", do: "review", _wpnonce: nonce, group: "selected", ids, subject_en: "Two of you", body_en: "Hi {name}, changed in another tab.", reply_to: "rzcodes.biz@gmail.com" });
+  await fetch(new URL("admin-post.php", location.href), { method: "POST", body });
+}, `${pair[0].id},${pair[1].id}`);
+before = (await mailsNow()).length;
+mf = await press("Send to 2 testers");
+check("email: Send goes out only with the message reviewed: one changed in another tab comes back to review, unsent", (await mailsNow()).length === before && mf.notices.some((text) => /^The message was changed in another tab or window, so nothing was sent\./.test(text)) && mf.heads[0] === "This goes to 2 testers: 2 in English." && /changed in another tab\./.test(mf.previews[0]?.body ?? ""), `${mf.notices.join(" | ")} / ${mf.heads[0]}`);
+before = (await mailsNow()).length;
+mf = await press("Send to 2 testers");
+mf = await settle(/Sent to|Stopped/);
+caught = (await mailsNow()).slice(before);
+check("email: a failed email is counted and named, and can be tried again", caught.length === 1 && caught[0].to === pair[1].email && mf.notices.some((text) => text.startsWith("Sent to 1 of 2 testers.") && text.includes("1 couldn't be sent.")) && mf.text.includes(`Not sent to: ${pair[0].name}.`) && mf.buttons.includes("Try the one that failed again"), `${caught.length} sent; ${mf.notices.join(" | ")}`);
+const logLines = mf.log.length;
+await runPhp("let it through", `<?php require_once '/wordpress/wp-load.php'; delete_option('verify_mail_fail'); echo 'ok';`);
+mf = await press("Try the one that failed again");
+mf = await settle(/Sent to|Stopped/);
+caught = (await mailsNow()).slice(before);
+check("email: trying again reaches it, and Sent before keeps one line for the message", caught.length === 2 && caught[1].to === pair[0].email && mf.notices.some((text) => text === "Sent to 2 of 2 testers.") && mf.log.length === logLines && /2 of 2/.test(mf.log[0] ?? ""), `${caught.length} sent; ${mf.notices.join(" | ")}; ${mf.log.slice(0, 2).join(" ;; ")}`);
+
+/* The forms need their nonce, and a visitor gets nowhere. */
+before = (await mailsNow()).length;
+const forged = await frame.evaluate(async () => {
+  const post = (url) => fetch(new URL(url, location.href), { method: "POST", body: new URLSearchParams({ action: "nota_beta_mail", do: "done" }) }).then((response) => response.status);
+  return { noNonce: await post("admin-post.php"), visitor: await post("admin-post.php?as_visitor=1") };
+});
+const stillThere = JSON.parse((await runPhp("is the result still there", `<?php require_once '/wordpress/wp-load.php'; echo wp_json_encode((bool) get_option('nota_beta_mail_job'));`)).text);
+check("email: a form without its nonce is refused, a visitor gets nowhere, and nothing changes", forged.noNonce === 403 && forged.visitor >= 400 && stillThere === true && (await mailsNow()).length === before, JSON.stringify(forged));
+const editorPost = JSON.parse((await runPhp("an editor posts with a good nonce", `<?php require_once '/wordpress/wp-load.php';
+require_once get_theme_file_path('inc/beta-mail.php');
+wp_set_current_user(get_user_by('login', 'verify-editor')->ID);
+$_POST = array('action' => 'nota_beta_mail', 'do' => 'done', '_wpnonce' => wp_create_nonce('nota_beta_mail'));
+$_REQUEST = $_POST;
+add_filter('wp_die_handler', function () { return function ($message, $title = '', $args = array()) { echo wp_json_encode(array('status' => is_array($args) && isset($args['response']) ? $args['response'] : 0, 'job' => (bool) get_option('nota_beta_mail_job'))); exit; }; });
+nota_mail_handle();
+echo wp_json_encode(array('status' => 200));`)).text);
+check("email: an editor is refused even with a good nonce, and nothing changes", editorPost.status === 403 && editorPost.job === true, JSON.stringify(editorPost));
+const twice = JSON.parse((await runPhp("one address signed up twice", `<?php require_once '/wordpress/wp-load.php';
+require_once get_theme_file_path('inc/beta-mail.php');
+$ids = array();
+foreach (array('Twice Old', 'Twice New') as $n => $name) {
+	$ids[] = $id = wp_insert_post(array('post_type'=>'nota_beta_tester','post_status'=>'publish','post_title'=>$name,'post_content'=>'','post_date'=>gmdate('Y-m-d H:i:s', time() - 3600 + $n)));
+	update_post_meta($id, '_nota_beta_email', 'twice@example.com');
+	update_post_meta($id, '_nota_beta_devices', 'linux');
+}
+$all = array('group' => 'all', 'devices' => array(), 'ids' => array());
+$first = nota_mail_recipients($all);
+/* The newer one asks, as a sign-up from before 1.5.0 might. */
+update_post_meta($ids[1], '_nota_beta_no_mail', time());
+$then = nota_mail_recipients($all);
+foreach ($ids as $id) { wp_delete_post($id, true); }
+echo wp_json_encode(array('old' => in_array($ids[0], $first, true), 'new' => in_array($ids[1], $first, true), 'after' => (bool) array_intersect($ids, $then)));`)).text);
+check("email: one address on the list twice gets one email, and asking once stops both", twice.old === true && twice.new === false && twice.after === false, JSON.stringify(twice));
+
+frame = await goto("/wp-admin/index.php");
+const box = await frame.evaluate(() => ({ text: document.querySelector("#nota_beta")?.innerText ?? "", email: document.querySelector('#nota_beta a[href*="page=nota-beta-mail"]')?.textContent.trim(), html: document.documentElement.outerHTML }));
+const everyone = (await betaRows()).rows.filter((row) => row.status === "publish");
+const quietCount = new Set(everyone.filter((row) => row.quiet).map((row) => row.email.toLowerCase())).size;
+check("dashboard: the Nota beta box counts sign-ups and the quiet ones, and links to Email testers", box.email === "Email testers" && quietCount === 2 && new RegExp(`Signed up\\s*${everyone.length}\\b`).test(box.text) && new RegExp(`Asked for no emails\\s*${quietCount}\\b`).test(box.text) && !/No page uses|Nowhere to sign up/.test(box.text) && !notices(box.html), box.text.replace(/\s+/g, " ").slice(0, 300));
+await shootPart("admin-dashboard-beta", "#nota_beta", 1440);
+await page.setViewportSize({ width: 1440, height: 900 });
+await runPhp("remove the 25", `<?php require_once '/wordpress/wp-load.php'; foreach (json_decode('${JSON.stringify(extra)}') as $id) { wp_delete_post((int) $id, true); } echo 'ok';`);
 
 /* Out of the trash and back on the list; the marks without a trash. */
 const restored = JSON.parse((await runPhp("trash and restore a tester", `<?php require_once '/wordpress/wp-load.php';
@@ -1251,7 +1489,7 @@ $erase = call_user_func($erasers['nota-beta']['callback'], 'abebe@example.com', 
 $after = call_user_func($exporters['nota-beta']['callback'], 'abebe@example.com', 1);
 echo wp_json_encode(array('export'=>$export, 'erase'=>$erase, 'after'=>count($after['data'])));`)).text);
 const exported = Object.fromEntries((privacy.export?.data?.[0]?.data ?? []).map((item) => [item.name, item.value]));
-check("privacy: the exporter finds a tester by email", exported.Name === "Abebe Kebede" && exported.Telegram === "@abebe_k" && exported.Note === "Lecture notes & meetings, ለማስታወሻ", JSON.stringify(exported));
+check("privacy: the exporter finds a tester by email, with when the link went and the last email", exported.Name === "Abebe Kebede" && exported.Telegram === "@abebe_k" && exported.Note === "Lecture notes & meetings, ለማስታወሻ" && /^\d{4}-/.test(exported["Beta link sent"] ?? "") && /^\d{4}-/.test(exported["Last emailed"] ?? ""), JSON.stringify(exported));
 check("privacy: the eraser deletes them", privacy.erase?.items_removed === true && privacy.after === 0 && (await betaRows()).rows.length === 9, JSON.stringify(privacy.erase));
 
 await page.emulateMedia({ reducedMotion: null });
@@ -1274,8 +1512,9 @@ if (withPlugins) others.push(["/built/", "elementor-page", /A page in the builde
 
 for (const [path, name, expected] of others) {
   frame = await goto(`${path}${path.includes("?") ? "&" : "?"}as_visitor=1`);
-  const seen = await frame.evaluate(() => ({ text: document.body.innerText, html: document.documentElement.outerHTML, h1: getComputedStyle(document.querySelector("h1") ?? document.body).color }));
+  const seen = await frame.evaluate(() => ({ text: document.body.innerText, html: document.documentElement.outerHTML, h1: getComputedStyle(document.querySelector("h1") ?? document.body).color, cta: document.querySelector(".site-header__cta")?.getAttribute("href"), links: [...document.querySelectorAll("a[href]")].map((a) => a.href) }));
   check(`${name} renders`, expected.test(seen.text), seen.text.slice(0, 60).replace(/\s+/g, " "));
+  check(`${name}: the header's button goes to the home page's downloads, and nothing to GitHub or release notes`, /\/#download$/.test(seen.cta ?? "") && gone(seen.links).length === 0, `${seen.cta} ${gone(seen.links).join(" ")}`);
   check(`${name}: no PHP notices`, !/<b>(Warning|Notice|Deprecated|Fatal error)<\/b>/.test(seen.html), (seen.html.match(/<b>(Warning|Notice|Deprecated|Fatal error)<\/b>.{0,200}/) || [""])[0]);
   await shoot(`other-${name}-desktop`, 1280, false);
   await shoot(`other-${name}-phone`, 390, false);
