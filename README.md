@@ -75,16 +75,20 @@ on your computer. Nothing needs the internet, and nothing leaves your computer.
 
 ## Download
 
-Get the latest build from [Releases](https://github.com/rabira-hierpa/Nota/releases):
+Get the latest version from [nota.et](https://nota.et/#download) or from
+[Releases](https://github.com/rabira-hierpa/Nota/releases):
 
 | System | File |
 |---|---|
 | macOS, Apple silicon (M1 and later) | `Nota-<version>-mac-arm64.dmg` |
 | macOS, Intel | `Nota-<version>-mac-x64.dmg` (writing only: no speech model runs on Intel Macs) |
-| Windows, x64 | `Nota-<version>-win-x64-setup.exe` (or the portable `.zip`) |
-| Windows, ARM64 | `Nota-<version>-win-arm64-setup.exe` (or `.zip`) |
-| Linux, x86-64 | `Nota-<version>-linux-x86_64.AppImage` (or `.tar.gz`) |
-| Linux, ARM64 | `Nota-<version>-linux-arm64.AppImage` (or `.tar.gz`) |
+| Windows, x64 | `Nota-<version>-win-x64-setup.exe` |
+| Windows, ARM64 | `Nota-<version>-win-arm64-setup.exe` |
+| Linux, x86-64 | `Nota-<version>-linux-x86_64.AppImage` |
+| Linux, ARM64 | `Nota-<version>-linux-arm64.AppImage` |
+| Android 7.0 or later | `Nota-<version>-android-arm64-v8a.apk` (`armeabi-v7a` for older phones); see [mobile/README.md](mobile/README.md) |
+
+iPhone isn't released yet.
 
 **macOS:** the app is not notarised by Apple yet, so the first launch is
 blocked. Drag Nota to Applications, then either right-click it and choose
@@ -105,8 +109,10 @@ if Hohe says it couldn't start, install that and restart Nota.
 chmod +x Nota-*.AppImage && ./Nota-*.AppImage
 ```
 
-If it closes at once on Ubuntu 24.04 or later (a sandbox restriction on
-AppImages), start it with `--no-sandbox`.
+AppImages need FUSE 2, which Ubuntu 22.04 and later don't install:
+`sudo apt install libfuse2t64` on 24.04 (`libfuse2` on 22.04). If it closes
+at once on Ubuntu 24.04 or later (a sandbox restriction on AppImages), start
+it with `--no-sandbox`.
 
 On first launch, Nota opens its **setup guide**: the microphone, writing tips,
 and offline speech (next section).
