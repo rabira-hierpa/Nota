@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { isMacPlatform, matchesAccelerator } from "@/features/notes/lib/accelerators";
 import { onCommand, runCommand } from "@/features/notes/lib/command-bus";
+import { useAboutStore } from "@/features/notes/stores/about-store";
 import { useNotesStore, visibleNotes } from "@/features/notes/stores/notes-store";
 import { useViewStore } from "@/features/notes/stores/view-store";
 import { subscribeToCommands } from "@/lib/desktop";
@@ -55,6 +56,10 @@ function registerGlobalCommands(): () => void {
       } else view().setSidebarHidden(!view().sidebarHidden);
     }),
     onCommand("showShortcuts", () => view().setShortcutsOpen(true)),
+    onCommand("showAbout", () => useAboutStore.getState().show()),
+    onCommand("reportProblem", () => void useAboutStore.getState().sendFeedback("problem")),
+    onCommand("suggestIdea", () => void useAboutStore.getState().sendFeedback("idea")),
+    onCommand("openWebsite", () => void useAboutStore.getState().openLink("website")),
     onCommand("lockAll", () => void notes().lockNotes()),
     onCommand("nextNote", () => selectAdjacent(1)),
     onCommand("previousNote", () => selectAdjacent(-1)),

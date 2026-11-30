@@ -1,3 +1,4 @@
+import type { AppInfo, OpenFeedbackInput, OpenLinkInput } from "@shared/types/about";
 import type { CommandId } from "@shared/keymap";
 import type { LocalModelId, ModelId, ModelStatus, SetupEvent } from "@shared/types/engine";
 import type { SetLocaleInput } from "@shared/types/locale";
@@ -92,6 +93,14 @@ export interface DesktopApi {
   abandonDictation(input: AbandonDictationInput): Promise<Result<null>>;
   /** From the pill: the user clicked it to cancel. */
   cancelDictation(): Promise<Result<null>>;
+  /** Nota's version and the system it runs on, for the About dialog. */
+  getAppInfo(): Promise<Result<AppInfo>>;
+  /** Opens one of the app's known web pages in the browser. */
+  openLink(input: OpenLinkInput): Promise<Result<null>>;
+  /** Opens a new GitHub issue in the browser, with the version and system filled in. */
+  openFeedback(input: OpenFeedbackInput): Promise<Result<null>>;
+  /** Opens the notice that credits the speech models and names their licences. */
+  openLicences(): Promise<Result<null>>;
 }
 
 /** Messages from the main process: menu commands, and "lock everything" when the Mac sleeps. */

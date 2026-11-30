@@ -1,5 +1,5 @@
 import { KEYMAP } from "@shared/keymap";
-import type { CommandId, EditorKeyId, KeyBinding, KeyGroup } from "@shared/keymap";
+import type { EditorKeyId, KeyBinding, KeyGroup, KeymapCommandId } from "@shared/keymap";
 import type { Locale } from "@shared/types/locale";
 
 /**
@@ -8,7 +8,7 @@ import type { Locale } from "@shared/types/locale";
  * read their words from here, so they always agree.
  */
 
-const COMMANDS_AM: Record<CommandId, string> = {
+const COMMANDS_AM: Record<KeymapCommandId, string> = {
   newNote: "አዲስ ማስታወሻ",
   search: "ማስታወሻዎችን ፈልግ",
   nextNote: "ቀጣዩ ማስታወሻ",
@@ -31,7 +31,7 @@ const COMMANDS_AM: Record<CommandId, string> = {
   openSettings: "ቅንብሮች…",
 };
 
-const WHEN_AM: Partial<Record<CommandId, string>> = {
+const WHEN_AM: Partial<Record<KeymapCommandId, string>> = {
   moveToTrash: "በማስታወሻ ዝርዝሩ ውስጥ",
 };
 
@@ -68,7 +68,11 @@ export interface MenuLabels {
   note: string;
   view: string;
   window: string;
+  help: string;
   about: string;
+  reportProblem: string;
+  suggestIdea: string;
+  website: string;
   hide: string;
   hideOthers: string;
   unhide: string;
@@ -92,7 +96,11 @@ export const MENU_LABELS: Record<Locale, MenuLabels> = {
     note: "Note",
     view: "View",
     window: "Window",
+    help: "Help",
     about: "About Nota",
+    reportProblem: "Report a Problem…",
+    suggestIdea: "Suggest an Idea…",
+    website: "Nota Website",
     hide: "Hide Nota",
     hideOthers: "Hide Others",
     unhide: "Show All",
@@ -114,7 +122,11 @@ export const MENU_LABELS: Record<Locale, MenuLabels> = {
     note: "ማስታወሻ",
     view: "እይታ",
     window: "መስኮት",
+    help: "እገዛ",
     about: "ስለ Nota",
+    reportProblem: "ችግር ሪፖርት አድርግ…",
+    suggestIdea: "ሐሳብ አቅርብ…",
+    website: "የNota ድረ ገጽ",
     hide: "Notaን ደብቅ",
     hideOthers: "ሌሎቹን ደብቅ",
     unhide: "ሁሉንም አሳይ",
@@ -147,6 +159,6 @@ export function editorKeyLabel(key: { id: EditorKeyId; label: string }, locale: 
 }
 
 /** The binding for a command (every command has one). */
-export function bindingFor(command: CommandId): KeyBinding | undefined {
+export function bindingFor(command: KeymapCommandId): KeyBinding | undefined {
   return KEYMAP.find((binding) => binding.command === command);
 }

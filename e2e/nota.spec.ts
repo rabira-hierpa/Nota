@@ -497,6 +497,52 @@ test("lists the keyboard shortcuts, from Settings or ⌘/", async () => {
   await engine.close();
 });
 
+test("shows About Nota with its credits, and sends feedback to GitHub issues", async () => {
+  const engine = await startFakeVoiceStudio(AMHARIC_TRANSCRIPT);
+  const { app, page } = await launch(engine.url);
+  await expect(page.getByText("No notes yet.")).toBeVisible();
+  // Nothing opens a real browser: main's shell.openExternal is replaced by one that remembers the address.
+  await app.evaluate(({ shell }) => {
+    const opened: string[] = [];
+    Object.assign(globalThis, { notaOpened: opened });
+    shell.openExternal = async (url: string) => void opened.push(url);
+  });
+  const opened = () => app.evaluate(() => (globalThis as { notaOpened?: string[] }).notaOpened ?? []);
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "About Nota" }).click();
+  const about = page.getByRole("dialog", { name: "About Nota" });
+  await expect(about).toContainText(/Version \d+\.\d+\.\d+ · /);
+  await expect(about.getByRole("region", { name: "Speech" })).toContainText("Hohe ASR Amharic");
+  await expect(about.getByRole("region", { name: "Speech" })).toContainText("CC BY 4.0");
+  await expect(about.getByRole("region", { name: "Built with" })).toContainText("Electron");
+  await expect(about.getByRole("region", { name: "Fonts and icons" })).toContainText("Noto Sans Ethiopic");
+
+  await about.getByRole("button", { name: "Hohe ASR Amharic" }).click();
+  await about.getByRole("button", { name: "Report a problem" }).click();
+  await expect.poll(opened).toHaveLength(2);
+  const [model, issue] = await opened();
+  expect(model).toBe("https://huggingface.co/snapwre/hohe-asr-amharic");
+  const report = new URL(issue ?? "");
+  expect(`${report.origin}${report.pathname}`).toBe("https://github.com/rabira-hierpa/Nota/issues/new");
+  expect(report.searchParams.get("body")).toMatch(/Nota \d+\.\d+\.\d+ · \S+ .*\(.+\) · speech model: voicestudio/);
+
+  await about.getByRole("button", { name: "Close" }).click();
+  await expect(about).toBeHidden();
+  // The menu bar's Help menu reaches it too.
+  const clicked = await app.evaluate(({ Menu }) => {
+    const help = Menu.getApplicationMenu()?.items.find((item) => item.label === "Help");
+    const idea = help?.submenu?.items.find((item) => item.label === "Suggest an Idea…");
+    idea?.click();
+    return Boolean(idea);
+  });
+  expect(clicked).toBe(true);
+  await expect.poll(opened).toHaveLength(3);
+  expect(new URL((await opened())[2] ?? "").searchParams.get("title")).toBe("Idea: ");
+  await app.close();
+  await engine.close();
+});
+
 test("exports a note as Markdown", async () => {
   const exportDir = path.join(userData, "exports");
   await mkdir(exportDir);

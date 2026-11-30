@@ -298,6 +298,7 @@ export const en = {
     setPassword: "Set a password",
     shortcuts: "Keyboard shortcuts",
     guide: "Setup guide (offline speech)",
+    about: "About Nota",
   },
   models: {
     label: "Speech model",
@@ -315,6 +316,29 @@ export const en = {
     none: "No speech model",
   },
   shortcuts: { title: "Keyboard shortcuts", off: "Off", hold: (key: string) => `Hold ${key}` },
+  about: {
+    title: "About Nota",
+    version: (version: string, system: string) => `Version ${version} · ${system}`,
+    tagline: "Amharic notes you can write or speak. Speech turns into text on this computer, and nothing leaves it.",
+    madeBy: "Made by",
+    author: "Rabira Hierpa",
+    fullStop: ".",
+    openSource: "Free and open source, under the",
+    mitLicense: "MIT License",
+    source: "Source code",
+    feedback: "Feedback",
+    feedbackText:
+      "Opens a new issue on GitHub in your browser, with Nota's version, your system and the speech model filled in. You need a free GitHub account, and nothing is sent until you submit it there, so leave out anything private.",
+    reportProblem: "Report a problem",
+    suggestIdea: "Suggest an idea",
+    credits: "Credits",
+    groups: { speech: "Speech", app: "Built with", fonts: "Fonts and icons" },
+    speechNote:
+      "Hohe and the punctuation model run on this computer, exported to ONNX and stored in 8 bits; BuzzASR is downloaded when you set it up.",
+    by: (name: string) => `by ${name}`,
+    notice: "The speech models' notice and licences",
+    thanks: "Thank you to everyone who tested the beta and told us what to fix.",
+  },
   /** Dictation into other apps: its Settings section. */
   anywhere: {
     title: "Dictate in any app",

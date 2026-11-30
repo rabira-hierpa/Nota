@@ -18,7 +18,6 @@ class SettingsMessages {
     required this.about,
     required this.version,
     required this.privacy,
-    required this.licences,
     required this.showIntro,
     required this.introShown,
   });
@@ -41,7 +40,6 @@ class SettingsMessages {
     about: 'About Nota',
     version: _versionEn,
     privacy: 'Your notes and recordings stay on this phone. Nota never sends them anywhere.',
-    licences: 'Licences',
     showIntro: 'Show the welcome again',
     introShown: 'The welcome is back at the top of your notes.',
   );
@@ -64,7 +62,6 @@ class SettingsMessages {
     about: 'ስለ Nota',
     version: _versionAm,
     privacy: 'ማስታወሻዎችዎ እና ቅጂዎችዎ በዚህ ስልክ ላይ ይቀራሉ። Nota ወደ የትም አይልካቸውም።',
-    licences: 'ፈቃዶች',
     showIntro: 'የእንኳን ደህና መጡ መግቢያውን እንደገና አሳይ',
     introShown: 'የእንኳን ደህና መጡ መግቢያው በማስታወሻዎችዎ አናት ላይ ተመልሷል።',
   );
@@ -94,7 +91,6 @@ class SettingsMessages {
   final String about;
   final String Function(String version) version;
   final String privacy;
-  final String licences;
 
   /// Brings the first-launch intro back to the note list.
   final String showIntro;
