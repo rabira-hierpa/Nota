@@ -634,7 +634,7 @@ frame = await goto("/wp-admin/customize.php?autofocus[section]=nota_stats");
 await frame.waitForFunction(() => window.wp?.customize?.section && window.wp.customize.section("nota_stats"));
 await page.waitForTimeout(3000);
 const statsControls = await frame.evaluate(() => window.wp.customize.section("nota_stats").controls().map((control) => control.id));
-check("customizer: Visits and sign-ups has its three fields, and no download numbers", ["nota_umami_id", "nota_umami_src", "nota_cf_token"].every((id) => statsControls.includes(id)) && !statsControls.includes("nota_show_downloads"), statsControls.join(", "));
+check("customizer: Visits, sign-ups and downloads has its six fields", ["nota_umami_id", "nota_umami_src", "nota_cf_token", "nota_umami_api_key", "nota_count_repo", "nota_show_downloads"].every((id) => statsControls.includes(id)), statsControls.join(", "));
 await page.screenshot({ path: join(out, "customizer-visits.png") });
 
 const FAKE_UMAMI = "00000000-0000-4000-8000-000000000000";
@@ -680,6 +680,66 @@ await frame.waitForFunction(() => !!window.umami, null, { timeout: 30_000 }).cat
 for (let i = 0; i < 20 && !umamiSent.some((sent) => sent?.type === "event" && !sent.payload?.name); i += 1) await page.waitForTimeout(500);
 check("analytics: Umami sends the page view", umamiSent.some((sent) => sent?.type === "event" && sent.payload?.website === FAKE_UMAMI && !sent.payload?.name), JSON.stringify(umamiSent).slice(0, 300));
 note(`Umami was sent: ${umamiSent.map((sent) => sent?.payload?.name ?? "pageview").join(", ")}`);
+
+/* --- The download count ------------------------------------------------------------------ */
+
+/* Umami's and GitHub's APIs are stood in for inside WordPress: each Umami month answers 3
+   Downloads (and some sign-ups, which don't count), GitHub one installer downloaded 100
+   times, a checksum file and a draft that don't count. */
+await page.evaluate(async (source) => {
+  await window.notaClient.writeFile("/wordpress/wp-content/mu-plugins/verify-http.php", source);
+}, `<?php
+add_filter('pre_http_request', function ($pre, $args, $url) {
+	$host = wp_parse_url($url, PHP_URL_HOST);
+	if ('api.umami.is' !== $host && 'api.github.com' !== $host) {
+		return $pre;
+	}
+	$seen = get_option('verify_http_seen', array());
+	$seen[] = array('url' => $url, 'key' => isset($args['headers']['x-umami-api-key']) ? $args['headers']['x-umami-api-key'] : '');
+	update_option('verify_http_seen', $seen, false);
+	if ('api.umami.is' === $host) {
+		if ('umami_401' === get_option('verify_http_mode')) {
+			return array('headers' => array(), 'body' => '{"error":"Unauthorized"}', 'response' => array('code' => 401, 'message' => 'Unauthorized'), 'cookies' => array(), 'filename' => null);
+		}
+		$body = wp_json_encode(array(array('x' => 'Sign up', 'y' => 40), array('x' => 'Download', 'y' => 3)));
+	} else {
+		$body = wp_json_encode(array(
+			array('draft' => false, 'assets' => array(array('name' => 'Nota-1.0.0-mac-arm64.dmg', 'download_count' => 100), array('name' => 'SHA256SUMS.txt', 'download_count' => 50))),
+			array('draft' => true, 'assets' => array(array('name' => 'Nota-2.0.0-mac-arm64.dmg', 'download_count' => 1000))),
+		));
+	}
+	return array('headers' => array(), 'body' => $body, 'response' => array('code' => 200, 'message' => 'OK'), 'cookies' => array(), 'filename' => null);
+}, 10, 3);
+`);
+
+const countLine = async (path) => (await goto(path)).evaluate(() => ({ line: document.querySelector("#download .download__count")?.textContent?.trim() ?? null, html: document.documentElement.outerHTML }));
+let counted = await countLine("/?as_visitor=1");
+check("count: no download count until it's switched on", counted.line === null, String(counted.line));
+
+const API_KEY = "api_TestKey0123456789";
+await customize({ nota_umami_api_key: ` ${API_KEY} `, nota_show_downloads: true });
+const refresh = async () => JSON.parse((await runPhp("count the downloads", `<?php require_once '/wordpress/wp-load.php'; delete_option('verify_http_seen'); nota_count_refresh(); $s = nota_count_stored(); echo wp_json_encode(array('total' => $s['total'], 'github' => $s['github'], 'months' => $s['months'], 'error' => $s['error'], 'status' => nota_count_status(), 'seen' => get_option('verify_http_seen', array())));`)).text);
+let count = await refresh();
+const months = Object.keys(count.months).length;
+const umamiCalls = count.seen.filter((call) => call.url.startsWith("https://api.umami.is/v1/websites/00000000-0000-4000-8000-000000000000/metrics?"));
+check("count: Umami's Download clicks, month by month from 28 November, plus GitHub's installers", months >= 1 && Object.keys(count.months)[0] === "2026-11" && count.github === 100 && count.total === 100 + 3 * months && count.error === "", JSON.stringify({ total: count.total, github: count.github, months: count.months, error: count.error }));
+check("count: Umami is asked for events with the API key, cleaned up", umamiCalls.length === months && umamiCalls.every((call) => call.key === API_KEY && /type=event/.test(call.url) && /startAt=\d+/.test(call.url)), JSON.stringify(count.seen).slice(0, 400));
+check("count: the Customizer says where the number came from", count.status.includes(`Now ${(100 + 3 * months).toLocaleString("en-US")} (${3 * months} from nota.et, 100 from GitHub)`), count.status);
+
+counted = await countLine("/?as_visitor=1");
+check("count: the download section shows the total", counted.line === `${(100 + 3 * months).toLocaleString("en-US")} downloads so far` && !counted.html.includes(API_KEY), String(counted.line));
+counted = await countLine("/?as_visitor=1&lang=am");
+check("count: and in Amharic", counted.line === `እስካሁን ${(100 + 3 * months).toLocaleString("en-US")} ጊዜ ወርዷል`, String(counted.line));
+await shootPart("landing-download-count", "#download", 1440);
+
+await runPhp("make Umami refuse the key", `<?php require_once '/wordpress/wp-load.php'; update_option('verify_http_mode', 'umami_401');`);
+const afterRefusal = await refresh();
+check("count: when Umami refuses, the last number stays and the Customizer says why", afterRefusal.total === count.total && afterRefusal.error.includes("Umami: HTTP 401") && afterRefusal.status.includes("check the API key"), afterRefusal.status);
+await runPhp("let Umami answer again", `<?php require_once '/wordpress/wp-load.php'; delete_option('verify_http_mode');`);
+
+await customize({ nota_show_downloads: false });
+counted = await countLine("/?as_visitor=1");
+check("count: switched off, the line goes", counted.line === null, String(counted.line));
 
 /* --- The beta sign-up page ---------------------------------------------------------------- */
 

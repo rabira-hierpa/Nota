@@ -27,6 +27,11 @@ but the home page no longer links to it. Old addresses of the release notes page
 such as /releases/, lead there too. Sign-ups can be closed under Appearance,
 Customize, Nota landing page, Beta sign-up page, Take sign-ups.
 
+Since 1.7.0 the download section can say how many times Nota was downloaded:
+clicks on its download links, read back from Umami with an API key, plus the
+downloads from GitHub's releases, checked every hour in the background. Set it
+under Appearance, Customize, Nota landing page, Visits, sign-ups and downloads.
+
 Sign-ups are listed under Beta testers in wp-admin, where they can be marked as
 having the beta link, downloaded as a CSV, or sent to the trash. Email testers
 writes to all of them, to those still waiting for the link, or to the ones ticked

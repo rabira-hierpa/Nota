@@ -548,6 +548,11 @@ function nota_content_sections() {
 					'en'    => 'Version {version}',
 					'am'    => 'ስሪት {version}',
 				),
+				'download_count'      => array(
+					'label' => 'Download total, shown once it is switched on under Visits, sign-ups and downloads ({count} is the number)',
+					'en'    => '{count} downloads so far',
+					'am'    => 'እስካሁን {count} ጊዜ ወርዷል',
+				),
 				'dl_first_launch'     => array(
 					'label' => 'Label for the first-launch help',
 					'en'    => 'First launch',

@@ -13,7 +13,8 @@ if ( '' === trim( nota_t( 'download_title' ) ) ) {
 	return;
 }
 
-$nota_version = nota_opt( 'version' );
+$nota_version   = nota_opt( 'version' );
+$nota_downloads = nota_download_total();
 ?>
 <section class="download" id="download" aria-labelledby="download-title">
 	<div class="wrap download__grid">
@@ -22,6 +23,9 @@ $nota_version = nota_opt( 'version' );
 			<?php nota_field( 'download_text', 'p', 'block-text' ); ?>
 			<?php if ( '' !== $nota_version && '' !== nota_t( 'download_version' ) ) : ?>
 				<p class="download__version"><?php echo esc_html( str_replace( '{version}', $nota_version, nota_t( 'download_version' ) ) ); ?></p>
+			<?php endif; ?>
+			<?php if ( null !== $nota_downloads && '' !== trim( nota_t( 'download_count' ) ) ) : ?>
+				<p class="download__count"><?php echo esc_html( str_replace( '{count}', number_format_i18n( $nota_downloads ), nota_t( 'download_count' ) ) ); ?></p>
 			<?php endif; ?>
 		</div>
 

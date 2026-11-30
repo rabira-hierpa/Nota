@@ -40,6 +40,14 @@ page from Settings, Reading*. Or reactivate the old theme.
   set under **Nota landing page, Links** (*Latest version*, *Where the downloads
   are*). The site still links to no source code. Check your own menus
   (**Appearance, Menus**) for links you added there yourself.
+- **Download count.** Since 1.7.0, **Visits, sign-ups and downloads** can show
+  "1,240 downloads so far" under the download links: nota.et's Download clicks,
+  read from Umami Cloud's API (an API key from **Settings, API keys**), plus
+  GitHub's release downloads. WP-Cron fetches them hourly, never during a page
+  view, and keeps each finished month, so Umami's data retention can't shrink the
+  total. Direct links to `models.nota.et` and logged-in visits aren't counted.
+  LiteSpeed's copy of the home page is purged when the number changes; Hostinger's
+  CDN keeps its own until it expires.
 - **Saved words win.** A field you once saved in the Customizer keeps your wording
   when the theme's default changes. If the band of phrases, the desktop text, the
   second question or the closing band still talk about downloads, type the new
