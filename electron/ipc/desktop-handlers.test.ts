@@ -9,6 +9,7 @@ import { NoteVault } from "@main/lib/note-vault";
 import { Onboarding } from "@main/lib/onboarding";
 import { NotesRepo } from "@main/lib/notes-repo";
 import type { TranscriptionEngine } from "@main/lib/transcription-engine";
+import type { LinkId, OpenLinkInput } from "@shared/types/about";
 import type { ModelId } from "@shared/types/engine";
 import type { Locale } from "@shared/types/locale";
 import type { CreateNoteInput, CreateVoiceNoteInput, ExportNoteInput } from "@shared/types/note";
@@ -71,6 +72,8 @@ function fakeDictation() {
 }
 
 let dictation: ReturnType<typeof fakeDictation>;
+let opened: string[];
+let licencesOpened: number;
 
 function handlers() {
   return createDesktopHandlers({
@@ -87,6 +90,14 @@ function handlers() {
     setup: new ModelSetup(dir, dir, () => undefined),
     onboarding: new Onboarding(path.join(dir, "onboarded"), async () => (await repo.list()).length > 0, false),
     systemDictation: dictation.controls,
+    about: {
+      info: { version: "1.0.0", system: "macOS 15.3.1 (arm64)" },
+      openUrl: async (url) => void opened.push(url),
+      feedbackUrl: ({ kind, model }) => `feedback:${kind}:${model ?? "none"}`,
+      openLicences: async () => {
+        licencesOpened += 1;
+      },
+    },
   });
 }
 
@@ -97,6 +108,8 @@ async function voiceNote() {
 }
 
 beforeEach(async () => {
+  opened = [];
+  licencesOpened = 0;
   dir = await mkdtemp(path.join(tmpdir(), "nota-ipc-"));
   vault = new NoteVault(path.join(dir, "vault.json"));
   repo = new NotesRepo(path.join(dir, "notes"), { vault });
@@ -355,5 +368,28 @@ describe("dictation into other apps", () => {
     expect(dictation.record.paused).toEqual([true]);
     expect(dictation.controls.requestPastePermission).toHaveBeenCalled();
     expect(dictation.controls.openKeyboardSettings).toHaveBeenCalled();
+  });
+});
+
+describe("about", () => {
+  it("tells the version and the system", async () => {
+    expect(await handlers().getAppInfo()).toEqual({ success: true, data: { version: "1.0.0", system: "macOS 15.3.1 (arm64)" } });
+  });
+
+  it("opens only the known pages, by name, never an address from the renderer", async () => {
+    expect(await handlers().openLink({ link: "hohe" })).toEqual({ success: true, data: null });
+    const address = { link: "https://evil.example" as LinkId };
+    const extraField = { link: "website", url: "https://evil.example" } as OpenLinkInput;
+    expect(await handlers().openLink(address)).toEqual({ success: false, error: HANDLER_ERRORS.invalid });
+    expect(await handlers().openLink(extraField)).toEqual({ success: false, error: HANDLER_ERRORS.invalid });
+    expect(opened).toEqual(["https://huggingface.co/snapwre/hohe-asr-amharic"]);
+  });
+
+  it("opens a new issue for feedback, and the models' notice", async () => {
+    await handlers().openFeedback({ kind: "problem", model: "hohe" });
+    await handlers().openFeedback({ kind: "idea" });
+    await handlers().openLicences();
+    expect(opened).toEqual(["feedback:problem:hohe", "feedback:idea:none"]);
+    expect(licencesOpened).toBe(1);
   });
 });

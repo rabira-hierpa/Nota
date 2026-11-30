@@ -39,6 +39,10 @@ export const IPC_CHANNELS = {
   submitDictation: "dictation:submit",
   abandonDictation: "dictation:abandon",
   cancelDictation: "dictation:cancel",
+  getAppInfo: "about:get-info",
+  openLink: "about:open-link",
+  openFeedback: "about:open-feedback",
+  openLicences: "about:open-licences",
 } as const satisfies Record<keyof DesktopApi, string>;
 
 /** Main → renderer: a menu command (or the system asking to lock the notes). */

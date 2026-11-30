@@ -1848,6 +1848,13 @@ code {
 	font-variant-numeric: tabular-nums;
 }
 
+.download__count {
+	margin-top: 0.25rem;
+	font-size: 0.875rem;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+}
+
 .download__groups {
 	grid-column: 6 / -1;
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'package:nota/l10n/about_messages.dart';
 import 'package:nota/l10n/audio_messages.dart';
 import 'package:nota/l10n/common_messages.dart';
 import 'package:nota/l10n/date_words.dart';
@@ -10,6 +11,7 @@ import 'package:nota/l10n/notes_messages.dart';
 import 'package:nota/l10n/settings_messages.dart';
 import 'package:nota/l10n/speech_messages.dart';
 
+export 'package:nota/l10n/about_messages.dart';
 export 'package:nota/l10n/audio_messages.dart';
 export 'package:nota/l10n/common_messages.dart';
 export 'package:nota/l10n/date_words.dart';
@@ -35,6 +37,7 @@ class Messages {
     required this.speech,
     required this.floatingMic,
     required this.settings,
+    required this.about,
     required this.dates,
   });
 
@@ -48,6 +51,7 @@ class Messages {
     speech: SpeechMessages.en,
     floatingMic: FloatingMicMessages.en,
     settings: SettingsMessages.en,
+    about: AboutMessages.en,
     dates: const DateWords(today: 'Today', yesterday: 'Yesterday', gregorianLocale: 'en_GB', comma: ', '),
   );
 
@@ -61,6 +65,7 @@ class Messages {
     speech: SpeechMessages.am,
     floatingMic: FloatingMicMessages.am,
     settings: SettingsMessages.am,
+    about: AboutMessages.am,
     dates: const DateWords(today: 'ዛሬ', yesterday: 'ትናንት', gregorianLocale: 'am', comma: '፣ '),
   );
 
@@ -85,6 +90,7 @@ class Messages {
   final SpeechMessages speech;
   final FloatingMicMessages floatingMic;
   final SettingsMessages settings;
+  final AboutMessages about;
   final DateWords dates;
 
   /// A failure kept with a note in English (a speech message, or the generic

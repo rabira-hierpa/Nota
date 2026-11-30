@@ -2,12 +2,13 @@ import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { app, BrowserWindow, dialog, globalShortcut, Menu, nativeTheme, powerMonitor, session, utilityProcess } from "electron";
+import { app, BrowserWindow, dialog, globalShortcut, Menu, nativeTheme, powerMonitor, session, shell, utilityProcess } from "electron";
 import { createDesktopHandlers } from "@main/ipc/desktop-handlers";
-import type { PickAudioFile, SaveExport } from "@main/ipc/desktop-handlers";
+import type { AboutControls, PickAudioFile, SaveExport } from "@main/ipc/desktop-handlers";
 import { registerIpc } from "@main/ipc/register-ipc";
 import { AmharicModelEngine } from "@main/lib/amharic-model-engine";
 import { buildAppMenu } from "@main/lib/app-menu";
+import { feedbackUrl, systemLabel } from "@main/lib/feedback";
 import { APP_ORIGIN, registerAppSchemePrivileges, serveStaticExport } from "@main/lib/app-protocol";
 import { readAvailableModels, readLocalModelConfig, readVoiceStudioConfig } from "@main/lib/config";
 import { resolveDataFolder } from "@main/lib/data-folder";
@@ -35,6 +36,7 @@ import type { SpeechWorker } from "@main/speech/built-in-hohe-engine";
 import { findBuiltInSpeech } from "@main/speech/built-in-speech";
 import { COMMAND_CHANNEL, NOTE_ADDED_CHANNEL, SETUP_CHANNEL } from "@shared/ipc-channels";
 import type { CommandId } from "@shared/keymap";
+import { REPOSITORY_URL } from "@shared/links";
 import { IMPORT_AUDIO_EXTENSIONS } from "@shared/schemas/note";
 import type { ModelId } from "@shared/types/engine";
 import type { Locale } from "@shared/types/locale";
@@ -127,6 +129,23 @@ function createEngine(model: ModelId): TranscriptionEngine {
 }
 
 /** Runs a command in the renderer: from the menu, or when the Mac locks or sleeps. Dictating into any app is main's own. */
+/** The About dialog's facts, its links and the models' notice. */
+function aboutControls(): AboutControls {
+  const info = { version: app.getVersion(), system: systemLabel(process.platform, process.getSystemVersion(), process.arch) };
+  return {
+    info,
+    openUrl: (url) => shell.openExternal(url),
+    feedbackUrl: (input) => feedbackUrl({ ...input, ...info }),
+    openLicences: async () => {
+      const notice = path.join(bundled("models", "models"), "NOTICE");
+      // A build without the models (an Intel Mac) has no notice: the README's credits say the same.
+      if (!existsSync(notice)) return shell.openExternal(`${REPOSITORY_URL}#credits`);
+      const failed = await shell.openPath(notice);
+      if (failed) throw new Error(failed);
+    },
+  };
+}
+
 function sendCommand(command: CommandId): void {
   if (command === "dictateAnywhere") {
     systemDictation?.toggle();
@@ -326,6 +345,7 @@ app
           abandon: (showing) => dictation.abandon(showing),
           cancel: () => dictation.cancel(),
         },
+        about: aboutControls(),
       }),
       trustedOrigin,
     );

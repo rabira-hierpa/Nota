@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AboutDialog } from "@/features/notes/components/about-dialog";
 import { NoteList } from "@/features/notes/components/note-list";
 import { NotePane } from "@/features/notes/components/note-pane";
 import { NotesSidebar } from "@/features/notes/components/notes-sidebar";
@@ -26,6 +27,7 @@ export default function HomePage() {
       <SetPasswordDialog />
       <ShortcutsDialog />
       <OnboardingDialog />
+      <AboutDialog />
     </>
   );
 }

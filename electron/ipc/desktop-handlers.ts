@@ -8,7 +8,9 @@ import type { ModelSetup } from "@main/lib/model-setup";
 import type { Onboarding } from "@main/lib/onboarding";
 import type { Dictation } from "@main/lib/system-dictation";
 import type { TranscriptionEngine } from "@main/lib/transcription-engine";
+import { LINK_URLS } from "@shared/links";
 import { DICTATION_ERRORS, HANDLER_ERRORS } from "@shared/messages";
+import { openFeedbackInputSchema, openLinkInputSchema } from "@shared/schemas/about";
 import { localModelIdSchema, modelIdSchema } from "@shared/schemas/engine";
 import { setLocaleInputSchema } from "@shared/schemas/locale";
 import {
@@ -34,6 +36,7 @@ import {
   transcribeInputSchema,
   updateNoteContentInputSchema,
 } from "@shared/schemas/note";
+import type { AppInfo, OpenFeedbackInput } from "@shared/types/about";
 import type { DesktopApi } from "@shared/types/desktop-api";
 import type { ModelId } from "@shared/types/engine";
 import type { Locale } from "@shared/types/locale";
@@ -90,6 +93,18 @@ export interface HandlerDeps {
   /** The interface's language changed: rebuild what main draws (the menu bar) in it. */
   onLocale: (locale: Locale) => void;
   systemDictation: SystemDictationControls;
+  about: AboutControls;
+}
+
+/** What the About dialog and the feedback links need from main. */
+export interface AboutControls {
+  info: AppInfo;
+  /** Opens an address in the browser. Only addresses main built are passed. */
+  openUrl(url: string): Promise<void>;
+  /** Builds the address of a new GitHub issue (`feedbackUrl`). */
+  feedbackUrl(input: OpenFeedbackInput): string;
+  /** Opens the speech models' notice in the system's text viewer. */
+  openLicences(): Promise<void>;
 }
 
 const MAX_STORED_ERROR_LENGTH = 500;
@@ -110,6 +125,7 @@ export function createDesktopHandlers({
   onboarding,
   onLocale,
   systemDictation,
+  about,
 }: HandlerDeps): DesktopApi {
   /** The engine about to run; the others let go of their memory while idle. */
   function engineFor(model: ModelId): TranscriptionEngine | null {
@@ -275,6 +291,22 @@ export function createDesktopHandlers({
     cancelDictation: () =>
       attempt(async () => {
         systemDictation.cancel();
+        return null;
+      }),
+    getAppInfo: () => attempt(async () => about.info),
+    openLink: (input) =>
+      withValid(openLinkInputSchema, input, async ({ link }) => {
+        await about.openUrl(LINK_URLS[link]);
+        return null;
+      }),
+    openFeedback: (input) =>
+      withValid(openFeedbackInputSchema, input, async (valid) => {
+        await about.openUrl(about.feedbackUrl(valid));
+        return null;
+      }),
+    openLicences: () =>
+      attempt(async () => {
+        await about.openLicences();
         return null;
       }),
     getOnboarding: () => attempt(async () => ({ show: await onboarding.shouldShow() })),

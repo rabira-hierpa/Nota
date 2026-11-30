@@ -46,6 +46,10 @@ const desktop: DesktopApi = {
   submitDictation: (input) => ipcRenderer.invoke(IPC_CHANNELS.submitDictation, input),
   abandonDictation: (input) => ipcRenderer.invoke(IPC_CHANNELS.abandonDictation, input),
   cancelDictation: () => ipcRenderer.invoke(IPC_CHANNELS.cancelDictation),
+  getAppInfo: () => ipcRenderer.invoke(IPC_CHANNELS.getAppInfo),
+  openLink: (input) => ipcRenderer.invoke(IPC_CHANNELS.openLink, input),
+  openFeedback: (input) => ipcRenderer.invoke(IPC_CHANNELS.openFeedback, input),
+  openLicences: () => ipcRenderer.invoke(IPC_CHANNELS.openLicences),
 };
 
 // Each message is validated in the renderer (src/lib/desktop.ts) before use.

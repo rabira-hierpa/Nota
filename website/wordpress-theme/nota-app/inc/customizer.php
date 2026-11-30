@@ -76,8 +76,8 @@ function nota_customize_stats( $wp_customize ) {
 	$wp_customize->add_section(
 		'nota_stats',
 		array(
-			'title'       => 'Visits and sign-ups',
-			'description' => 'Visits, and each new beta sign-up, are counted by Umami, which sets no cookies, so the site needs no cookie banner. Nothing is counted for people logged in to this site, so your own visits stay out.',
+			'title'       => 'Visits, sign-ups and downloads',
+			'description' => 'Visits, each new beta sign-up and each click on a download link are counted by Umami, which sets no cookies, so the site needs no cookie banner. Nothing is counted for people logged in to this site, so your own visits stay out.',
 			'panel'       => 'nota_landing',
 		)
 	);
@@ -103,6 +103,27 @@ function nota_customize_stats( $wp_customize ) {
 			'default'     => '',
 			'sanitize'    => 'nota_sanitize_cf_token',
 			'type'        => 'text',
+		),
+		'nota_umami_api_key'  => array(
+			'label'       => 'Umami API key, for the download count',
+			'description' => 'In Umami Cloud, under Settings, API keys, Create key. It only reads the counts back; the site never shows it. Umami Cloud only.',
+			'default'     => '',
+			'sanitize'    => 'nota_sanitize_api_key',
+			'type'        => 'password',
+		),
+		'nota_count_repo'     => array(
+			'label'       => 'GitHub repository whose downloads are added',
+			'description' => 'As owner/name. Only read, never linked. Empty it to count nota.et alone.',
+			'default'     => NOTA_COUNT_REPO,
+			'sanitize'    => 'nota_sanitize_repo',
+			'type'        => 'text',
+		),
+		'nota_show_downloads' => array(
+			'label'       => 'Show the download count under the download links',
+			'description' => 'Clicks on nota.et\'s download links plus GitHub\'s downloads, checked every hour. The words are under Download. ' . nota_count_status(),
+			'default'     => false,
+			'sanitize'    => 'nota_sanitize_checkbox',
+			'type'        => 'checkbox',
 		),
 	);
 

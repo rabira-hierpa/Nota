@@ -374,6 +374,7 @@ export const am: Messages = {
     setPassword: "የይለፍ ቃል ያዘጋጁ",
     shortcuts: "የቁልፍ ሰሌዳ አቋራጮች",
     guide: "የንግግር ማዋቀሪያ መመሪያ",
+    about: "ስለ Nota",
   },
   models: {
     label: "የንግግር ሞዴል",
@@ -390,6 +391,29 @@ export const am: Messages = {
     none: "የንግግር ሞዴል የለም",
   },
   shortcuts: { title: "የቁልፍ ሰሌዳ አቋራጮች", off: "ጠፍቷል", hold: (key: string) => `${key} ይዘው` },
+  about: {
+    title: "ስለ Nota",
+    version: (version: string, system: string) => `ስሪት ${version} · ${system}`,
+    tagline: "በመጻፍም በመናገርም የሚሠራ የአማርኛ ማስታወሻ። ንግግር በዚሁ ኮምፒውተር ላይ ወደ ጽሑፍ ይቀየራል፤ ምንም ነገር ከኮምፒውተሩ አይወጣም።",
+    madeBy: "ሠሪ፦",
+    author: "ራብራ ሂርጳ",
+    fullStop: "።",
+    openSource: "ነፃ እና ክፍት ምንጭ ነው፤ ፈቃዱ፦",
+    mitLicense: "የMIT ፈቃድ",
+    source: "የምንጭ ኮድ",
+    feedback: "አስተያየት",
+    feedbackText:
+      "በአሳሽዎ GitHub ላይ አዲስ ጉዳይ (issue) ይከፍታል፤ የNota ስሪት፣ ስርዓትዎ እና የንግግር ሞዴሉ ተሞልተው ይመጣሉ። ነፃ የGitHub አካውንት ያስፈልግዎታል። እዚያ እስኪልኩት ድረስ ምንም ነገር አይላክም፤ ስለዚህ የግል መረጃ አያስገቡ።",
+    reportProblem: "ችግር ሪፖርት ያድርጉ",
+    suggestIdea: "ሐሳብ ያቅርቡ",
+    credits: "ምስጋና",
+    groups: { speech: "ንግግር", app: "የተገነባበት", fonts: "ፊደላት እና ምልክቶች" },
+    speechNote:
+      "Hohe እና የሥርዓተ ነጥብ ሞዴሉ በዚሁ ኮምፒውተር ላይ ይሠራሉ፤ ወደ ONNX ተቀይረው በ8 ቢት ተቀምጠዋል። BuzzASR ሲያዋቅሩት ይወርዳል።",
+    by: (name: string) => `ሠሪ፦ ${name}`,
+    notice: "የንግግር ሞዴሎቹ ማስታወቂያ እና ፈቃዶች",
+    thanks: "ቤታውን ሞክረው ምን መስተካከል እንዳለበት ለነገሩን ሁሉ እናመሰግናለን።",
+  },
   anywhere: {
     title: "በማንኛውም መተግበሪያ በድምፅ መጻፍ",
     enable: "በሁሉም መተግበሪያዎች በድምፅ መጻፍን አብራ",

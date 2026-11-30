@@ -36,7 +36,8 @@ function commandItems(groups: KeyGroup[], send: (command: CommandId) => void, co
  * The app's menu bar, built from the shared KEYMAP so the menu, the
  * renderer's shortcuts panel and the keys themselves never disagree. Choosing
  * an item sends its command to the renderer. Standard Edit items keep text
- * editing (copy, paste, undo) working. Rebuilt when the language changes.
+ * editing (copy, paste, undo) working. About and Help send commands of their
+ * own (MENU_COMMANDS), which have no keys. Rebuilt when the language changes.
  */
 export function buildAppMenu(send: (command: CommandId) => void, { development, ...context }: MenuOptions): Menu {
   const isMac = process.platform === "darwin";
@@ -49,7 +50,7 @@ export function buildAppMenu(send: (command: CommandId) => void, { development, 
           {
             label: app.name,
             submenu: [
-              { role: "about" as const, label: words.about },
+              { label: words.about, click: () => send("showAbout") },
               { type: "separator" as const },
               ...settings,
               { type: "separator" as const },
@@ -101,6 +102,17 @@ export function buildAppMenu(send: (command: CommandId) => void, { development, 
       ],
     },
     { role: "windowMenu", label: words.window },
+    {
+      role: "help",
+      label: words.help,
+      submenu: [
+        { label: words.reportProblem, click: () => send("reportProblem") },
+        { label: words.suggestIdea, click: () => send("suggestIdea") },
+        { type: "separator" },
+        { label: words.website, click: () => send("openWebsite") },
+        ...(isMac ? [] : [{ type: "separator" as const }, { label: words.about, click: () => send("showAbout") }]),
+      ],
+    },
   ];
   return Menu.buildFromTemplate(template);
 }

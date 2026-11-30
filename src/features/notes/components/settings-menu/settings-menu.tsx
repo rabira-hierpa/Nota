@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { BookOpen01, Keyboard01, Lock01, Settings01 } from "@untitledui/icons";
+import { BookOpen01, InfoCircle, Keyboard01, Lock01, Settings01 } from "@untitledui/icons";
 import { CalendarSwitch } from "@/features/notes/components/calendar-switch";
 import { LanguageSwitch } from "@/features/notes/components/language-switch";
 import { MicrophoneSelect } from "@/features/notes/components/microphone-select";
@@ -10,6 +10,7 @@ import { SystemDictationSettings } from "@/features/notes/components/system-dict
 import { ThemeSwitch } from "@/features/notes/components/theme-switch";
 import { useMessages } from "@/hooks/use-messages";
 import { onCommand } from "@/features/notes/lib/command-bus";
+import { useAboutStore } from "@/features/notes/stores/about-store";
 import { useDictationStore } from "@/features/notes/stores/dictation-store";
 import { useNotesStore } from "@/features/notes/stores/notes-store";
 import { useOnboardingStore } from "@/features/notes/stores/onboarding-store";
@@ -20,7 +21,7 @@ const ROW_BUTTON =
 
 /**
  * Settings that change rarely: language, appearance, dates, microphone, speech model,
- * dictating into any app, locked notes, and the list of keyboard shortcuts. A native popover, so Escape and
+ * dictating into any app, locked notes, the list of keyboard shortcuts, and About Nota. A native popover, so Escape and
  * clicking outside close it. ⌘, opens it.
  */
 export function SettingsMenu() {
@@ -34,6 +35,7 @@ export function SettingsMenu() {
   const setSidebarHidden = useViewStore((state) => state.setSidebarHidden);
   const setZen = useViewStore((state) => state.setZen);
   const showGuide = useOnboardingStore((state) => state.show);
+  const showAbout = useAboutStore((state) => state.show);
 
   // The popover opens from the sidebar's foot, so ⌘, brings the sidebar back first (the next frame, once it can take focus).
   useEffect(
@@ -134,6 +136,17 @@ export function SettingsMenu() {
         >
           <BookOpen01 className="size-4 text-muted" aria-hidden />
           {m.settings.guide}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            popoverRef.current?.hidePopover();
+            showAbout();
+          }}
+          className={ROW_BUTTON}
+        >
+          <InfoCircle className="size-4 text-muted" aria-hidden />
+          {m.settings.about}
         </button>
       </div>
     </>

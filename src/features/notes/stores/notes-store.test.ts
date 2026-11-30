@@ -80,6 +80,10 @@ function fakeDesktop(overrides: Partial<DesktopApi> = {}): DesktopApi {
     submitDictation: () => ok({ kind: "pasted" as const }),
     abandonDictation: () => ok(null),
     cancelDictation: () => ok(null),
+    getAppInfo: () => ok({ version: "1.0.0", system: "macOS 15.3.1 (arm64)" }),
+    openLink: () => ok(null),
+    openFeedback: () => ok(null),
+    openLicences: () => ok(null),
     ...overrides,
   };
 }

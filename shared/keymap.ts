@@ -7,7 +7,7 @@ import { DEFAULT_DICTATION_ACCELERATOR } from "@shared/schemas/system-dictation"
  * renderer lists the same table in its shortcuts panel and also answers the
  * keys itself (for the few with no menu item, and where the menu can't see them).
  */
-export const commandIdSchema = z.enum([
+export const keymapCommandIdSchema = z.enum([
   "newNote",
   "search",
   "recordVoiceNote",
@@ -29,12 +29,19 @@ export const commandIdSchema = z.enum([
   "nextNote",
   "previousNote",
 ]);
+export type KeymapCommandId = z.infer<typeof keymapCommandIdSchema>;
+
+/** Commands only the menu bar sends (About and Help): they have no key of their own. */
+export const MENU_COMMANDS = ["showAbout", "reportProblem", "suggestIdea", "openWebsite"] as const;
+
+/** Every command the menu bar can send the renderer. */
+export const commandIdSchema = z.enum([...keymapCommandIdSchema.options, ...MENU_COMMANDS]);
 export type CommandId = z.infer<typeof commandIdSchema>;
 
 export type KeyGroup = "Notes" | "Note" | "Voice" | "View";
 
 export interface KeyBinding {
-  command: CommandId;
+  command: KeymapCommandId;
   label: string;
   group: KeyGroup;
   /** Electron accelerator syntax ("CmdOrCtrl+Shift+F"). */
