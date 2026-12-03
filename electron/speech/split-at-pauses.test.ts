@@ -13,7 +13,12 @@ function speech(seconds: number, quiet: readonly [number, number][]): Int16Array
 describe("splitAtPauses", () => {
   it("leaves 30 s or less whole", () => {
     const audio = speech(30, []);
-    expect(splitAtPauses(audio)).toEqual([audio]);
+    const pieces = splitAtPauses(audio);
+    // One subarray of the whole input — avoid deep-equal on 480k samples (times out under load).
+    expect(pieces).toHaveLength(1);
+    expect(pieces[0].buffer).toBe(audio.buffer);
+    expect(pieces[0].byteOffset).toBe(0);
+    expect(pieces[0].length).toBe(audio.length);
   });
 
   it("cuts in the middle of the quietest 100 ms of each window's last 5 s", () => {
