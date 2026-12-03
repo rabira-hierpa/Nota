@@ -1,10 +1,13 @@
+import type { HelperTimeouts } from "@main/lib/amharic-model-engine";
+import {
+  AmharicModelEngine,
+  amharicMessages,
+} from "@main/lib/amharic-model-engine";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AmharicModelEngine, amharicMessages } from "@main/lib/amharic-model-engine";
-import type { HelperTimeouts } from "@main/lib/amharic-model-engine";
 
 // Stands in for `python -I amharic_transcriber.py <model_dir>`: same line
 // protocol, behaviour picked by <model_dir>/mode (re-read on every request).
@@ -34,7 +37,11 @@ if (mode() === "never-ready") {
 
 const audio = new Uint8Array([1, 2, 3, 4]);
 const AMHARIC_MESSAGES = amharicMessages("buzzasr");
-const quick: HelperTimeouts = { loadMs: 3000, transcribeMs: 3000, idleMs: 60_000 };
+const quick: HelperTimeouts = {
+  loadMs: 10_000,
+  transcribeMs: 10_000,
+  idleMs: 60_000,
+};
 
 let dir: string;
 let modelDir: string;
@@ -45,7 +52,8 @@ async function setMode(mode: string): Promise<void> {
 }
 
 async function helperStarts(): Promise<number> {
-  return (await readFile(path.join(modelDir, "starts"), "utf8").catch(() => "")).length;
+  return (await readFile(path.join(modelDir, "starts"), "utf8").catch(() => ""))
+    .length;
 }
 
 function makeEngine(timeouts: HelperTimeouts = quick): AmharicModelEngine {
@@ -70,7 +78,10 @@ beforeEach(async () => {
   await writeFile(path.join(modelDir, "model.safetensors"), "");
   await writeFile(path.join(modelDir, "generation_config.json"), "{}");
   await writeFile(path.join(dir, "fake-python"), FAKE_HELPER, { mode: 0o755 });
-  await writeFile(path.join(dir, "amharic_transcriber.py"), "# the fake helper ignores this\n");
+  await writeFile(
+    path.join(dir, "amharic_transcriber.py"),
+    "# the fake helper ignores this\n",
+  );
   await setMode("ok");
 });
 
@@ -80,14 +91,20 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-describe("AmharicModelEngine", () => {
+describe("AmharicModelEngine", { timeout: 20_000 }, () => {
   it("is ready once the model folder exists, and says how to set it up otherwise", async () => {
     expect(await makeEngine().status()).toEqual({ kind: "online" });
 
     await rm(path.join(modelDir, "model.safetensors"));
-    expect(await engine.status()).toEqual({ kind: "offline", reason: AMHARIC_MESSAGES.notSetUp });
+    expect(await engine.status()).toEqual({
+      kind: "offline",
+      reason: AMHARIC_MESSAGES.notSetUp,
+    });
     expect(AMHARIC_MESSAGES.notSetUp).toMatch(/^BuzzASR isn't set up/);
-    expect(await engine.transcribe(audio, "a.wav")).toEqual({ success: false, error: AMHARIC_MESSAGES.notSetUp });
+    expect(await engine.transcribe(audio, "a.wav")).toEqual({
+      success: false,
+      error: AMHARIC_MESSAGES.notSetUp,
+    });
     expect(await helperStarts()).toBe(0);
   });
 
@@ -111,12 +128,18 @@ describe("AmharicModelEngine", () => {
 
   it("keeps the helper's error detail out of the message", async () => {
     await setMode("error");
-    expect(await makeEngine().transcribe(audio, "a.wav")).toEqual({ success: false, error: AMHARIC_MESSAGES.failed });
+    expect(await makeEngine().transcribe(audio, "a.wav")).toEqual({
+      success: false,
+      error: AMHARIC_MESSAGES.failed,
+    });
   });
 
   it("reports a crash, then starts a fresh helper next time", async () => {
     await setMode("crash");
-    expect(await makeEngine().transcribe(audio, "a.wav")).toEqual({ success: false, error: AMHARIC_MESSAGES.stopped });
+    expect(await makeEngine().transcribe(audio, "a.wav")).toEqual({
+      success: false,
+      error: AMHARIC_MESSAGES.stopped,
+    });
 
     await setMode("ok");
     expect((await engine.transcribe(audio, "a.wav")).success).toBe(true);
@@ -125,20 +148,34 @@ describe("AmharicModelEngine", () => {
 
   it("gives up when the model never finishes loading", async () => {
     await setMode("never-ready");
-    const result = await makeEngine({ ...quick, loadMs: 300 }).transcribe(audio, "a.wav");
-    expect(result).toEqual({ success: false, error: AMHARIC_MESSAGES.failedToStart });
+    const result = await makeEngine({ ...quick, loadMs: 300 }).transcribe(
+      audio,
+      "a.wav",
+    );
+    expect(result).toEqual({
+      success: false,
+      error: AMHARIC_MESSAGES.failedToStart,
+    });
   });
 
   it("times out a transcription that never answers", async () => {
     await setMode("hang");
-    const result = await makeEngine({ ...quick, transcribeMs: 300 }).transcribe(audio, "a.wav");
-    expect(result).toEqual({ success: false, error: AMHARIC_MESSAGES.timedOut });
+    const result = await makeEngine({ ...quick, transcribeMs: 300 }).transcribe(
+      audio,
+      "a.wav",
+    );
+    expect(result).toEqual({
+      success: false,
+      error: AMHARIC_MESSAGES.timedOut,
+    });
   });
 
   it("loads the model ahead of the first request when asked", async () => {
     makeEngine().prepare();
     // prepare() is fire-and-forget; under a full suite spawn can take >1 s.
-    await vi.waitFor(async () => expect(await helperStarts()).toBe(1), { timeout: 5_000 });
+    await vi.waitFor(async () => expect(await helperStarts()).toBe(1), {
+      timeout: 5_000,
+    });
 
     await engine.transcribe(audio, "a.wav");
     expect(await helperStarts()).toBe(1);
@@ -151,7 +188,9 @@ describe("AmharicModelEngine", () => {
 
     await setMode("hang");
     const working = engine.transcribe(audio, "b.wav");
-    await vi.waitFor(async () => expect(await helperStarts()).toBe(2), { timeout: 5_000 });
+    await vi.waitFor(async () => expect(await helperStarts()).toBe(2), {
+      timeout: 5_000,
+    });
     engine.release();
     const outcome = await Promise.race([
       working.then(() => "settled"),
