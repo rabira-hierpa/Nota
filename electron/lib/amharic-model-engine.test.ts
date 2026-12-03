@@ -137,7 +137,8 @@ describe("AmharicModelEngine", () => {
 
   it("loads the model ahead of the first request when asked", async () => {
     makeEngine().prepare();
-    await vi.waitFor(async () => expect(await helperStarts()).toBe(1));
+    // prepare() is fire-and-forget; under a full suite spawn can take >1 s.
+    await vi.waitFor(async () => expect(await helperStarts()).toBe(1), { timeout: 5_000 });
 
     await engine.transcribe(audio, "a.wav");
     expect(await helperStarts()).toBe(1);
@@ -150,7 +151,7 @@ describe("AmharicModelEngine", () => {
 
     await setMode("hang");
     const working = engine.transcribe(audio, "b.wav");
-    await vi.waitFor(async () => expect(await helperStarts()).toBe(2));
+    await vi.waitFor(async () => expect(await helperStarts()).toBe(2), { timeout: 5_000 });
     engine.release();
     const outcome = await Promise.race([
       working.then(() => "settled"),
