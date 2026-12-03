@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/rabira-hierpa/Nota/actions/workflows/ci.yml"><img src="https://github.com/rabira-hierpa/Nota/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+</p>
+
+<p align="center">
   <img src=".github/screenshots/notes-light.png" alt="Nota: the sidebar with sections and tags, the note list, and a note with a heading, a checklist, a quote and a tag" width="860">
 </p>
 

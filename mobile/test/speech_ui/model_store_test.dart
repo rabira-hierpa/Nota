@@ -315,14 +315,20 @@ void main() {
       final store = await open(url: 'https://models.example/nota', client: client);
       final download = store.download();
       body.add(hohe.sublist(0, 5));
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      // Wait until the client is live and the first bytes are on disk — a fixed
+      // delay races download()'s setup under a full suite.
+      final part = File(p.join(models.path, '$fakeHohe.part'));
+      for (var i = 0; i < 200 && (!part.existsSync() || part.lengthSync() < 5); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(part.lengthSync(), 5);
       store.stopDownload();
       body.addError(http.ClientException('closed'));
       unawaited(body.close());
       final result = await download;
       expect(result, isA<Err<void>>());
       expect(store.notice?.kind, ModelNoticeKind.downloadStopped);
-      expect(File(p.join(models.path, '$fakeHohe.part')).lengthSync(), 5);
+      expect(part.lengthSync(), 5);
     });
   });
 
