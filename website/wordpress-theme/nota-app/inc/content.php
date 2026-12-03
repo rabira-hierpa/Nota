@@ -942,7 +942,7 @@ function nota_link_fields() {
 			'label'       => 'Latest version',
 			'type'        => 'text',
 			'description' => 'Change this one field when you publish a release. Every download link follows it, as long as the files keep their names.',
-			'default'     => '1.0.0',
+			'default'     => '1.1.0',
 		),
 		'download_base' => array(
 			'label'       => 'Where the downloads are',

@@ -419,9 +419,9 @@ for (const [lang, query] of [["en", "/?as_visitor=1"], ["am", "/?lang=am&as_visi
 
   check(`${lang}: no em or en dashes in the page`, !/[–—]/.test(facts.text), (facts.text.match(/.{0,30}[–—].{0,30}/) || [""])[0]);
   check(`${lang}: no link to GitHub or release notes, and files only from the release folder`, gone(facts.links).length === 0, gone(facts.links).join(" "));
-  check(`${lang}: JSON-LD has the version and points to the downloads, with no GitHub or licence`, app?.softwareVersion === "1.0.0" && /#download$/.test(app?.downloadUrl ?? "") && !/github|license/i.test(facts.jsonld[0] ?? ""), `${app?.softwareVersion} ${app?.downloadUrl}`);
+  check(`${lang}: JSON-LD has the version and points to the downloads, with no GitHub or licence`, app?.softwareVersion === "1.1.0" && /#download$/.test(app?.downloadUrl ?? "") && !/github|license/i.test(facts.jsonld[0] ?? ""), `${app?.softwareVersion} ${app?.downloadUrl}`);
   check(`${lang}: five download buttons, all to the downloads, and no beta band or form`, facts.signup.length === 5 && facts.signup.every((href) => href === "#download") && !facts.join, `${facts.signup.join(" ")} band ${facts.join}`);
-  check(`${lang}: eight files, each 1.0.0 in the release folder, and the checksums beside them`, facts.files.length === 8 && facts.files.every((href) => href.startsWith(`${RELEASES}1.0.0/Nota-1.0.0-`)) && facts.sums === `${RELEASES}1.0.0/SHA256SUMS.txt`, facts.files.join(" "));
+  check(`${lang}: eight files, each 1.1.0 in the release folder, and the checksums beside them`, facts.files.length === 8 && facts.files.every((href) => href.startsWith(`${RELEASES}1.1.0/Nota-1.1.0-`)) && facts.sums === `${RELEASES}1.1.0/SHA256SUMS.txt`, facts.files.join(" "));
   const sharing = await frame.evaluate(async () => {
     const url = document.querySelector('meta[property="og:image"]').content;
     const image = new Image();
