@@ -6,6 +6,7 @@ export const REPOSITORY_URL = "https://github.com/rabira-hierpa/Nota";
 /** Every page the app opens in the browser, by the id the renderer may name. */
 export const LINK_URLS: Readonly<Record<LinkId, string>> = {
   website: "https://nota.et",
+  download: "https://nota.et/#download",
   author: "https://rz-codes.com",
   source: REPOSITORY_URL,
   issues: `${REPOSITORY_URL}/issues`,

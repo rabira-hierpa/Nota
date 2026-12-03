@@ -294,9 +294,11 @@ and Linux never see fn, so there the shortcut starts and stops dictation.
 ## Privacy and data
 
 Everything lives in Nota's data folder: one JSON file per note, plus a WAV for
-spoken notes. Nota makes no network requests while you use it: fonts ship with
-the app, and transcription runs on your machine. The only downloads are the
-ones the optional speech setup makes, once (BuzzASR, or Hohe on macOS 13).
+spoken notes. Nota makes no network requests on its own while you use it: fonts
+ship with the app, and transcription runs on your machine. The only downloads
+are the ones the optional speech setup makes, once (BuzzASR, or Hohe on
+macOS 13). Nota looks for a new version only when you click **Check for
+updates** in About Nota, which asks GitHub for the latest release.
 
 ## The models
 

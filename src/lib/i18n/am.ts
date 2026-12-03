@@ -7,6 +7,7 @@ import {
   ENGINE_MESSAGES,
   HANDLER_ERRORS,
   MODEL_NAMES,
+  UPDATE_ERRORS,
 } from "@shared/messages";
 import type { LocalModelMessage } from "@shared/messages";
 import type { LocalModelId } from "@shared/types/engine";
@@ -62,6 +63,10 @@ const DESKTOP_AM: Record<keyof typeof DESKTOP_ERRORS, string> = {
   unresponsive: "የዴስክቶፕ መተግበሪያው ምላሽ አልሰጠም። እንደገና ይሞክሩ።",
 };
 
+const UPDATE_AM: Record<keyof typeof UPDATE_ERRORS, string> = {
+  failed: "ዝማኔ መኖሩን ማረጋገጥ አልተቻለም። የኢንተርኔት ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።",
+};
+
 function pairs<K extends string>(english: Record<K, string>, amharic: Record<K, string>): [string, string][] {
   return (Object.keys(english) as K[]).map((key) => [english[key], amharic[key]]);
 }
@@ -75,6 +80,7 @@ const ARRIVING: ReadonlyMap<string, string> = new Map([
   ...pairs(DESKTOP_ERRORS, DESKTOP_AM),
   ...pairs(BUILT_IN_MESSAGES, BUILT_IN_AM),
   ...pairs(DICTATION_ERRORS, DICTATION_AM),
+  ...pairs(UPDATE_ERRORS, UPDATE_AM),
   ...LOCAL_MODELS.flatMap((model) => pairs(amharicMessages(model), modelAm(MODEL_NAMES[model]))),
 ]);
 
@@ -401,6 +407,11 @@ export const am: Messages = {
     openSource: "ነፃ እና ክፍት ምንጭ ነው፤ ፈቃዱ፦",
     mitLicense: "የMIT ፈቃድ",
     source: "የምንጭ ኮድ",
+    checkForUpdates: "ዝማኔ ካለ አረጋግጥ",
+    checkingForUpdates: "ዝማኔ በማጣራት ላይ…",
+    updateAvailable: (version: string) => `Nota ${version} ወጥቷል`,
+    upToDate: "የቅርብ ጊዜው ስሪት አለዎት",
+    downloadUpdate: "አውርድ",
     feedback: "አስተያየት",
     feedbackText:
       "በአሳሽዎ GitHub ላይ አዲስ ጉዳይ (issue) ይከፍታል፤ የNota ስሪት፣ ስርዓትዎ እና የንግግር ሞዴሉ ተሞልተው ይመጣሉ። ነፃ የGitHub አካውንት ያስፈልግዎታል። እዚያ እስኪልኩት ድረስ ምንም ነገር አይላክም፤ ስለዚህ የግል መረጃ አያስገቡ።",

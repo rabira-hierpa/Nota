@@ -36,7 +36,7 @@ import {
   transcribeInputSchema,
   updateNoteContentInputSchema,
 } from "@shared/schemas/note";
-import type { AppInfo, OpenFeedbackInput } from "@shared/types/about";
+import type { AppInfo, OpenFeedbackInput, UpdateCheck } from "@shared/types/about";
 import type { DesktopApi } from "@shared/types/desktop-api";
 import type { ModelId } from "@shared/types/engine";
 import type { Locale } from "@shared/types/locale";
@@ -105,6 +105,8 @@ export interface AboutControls {
   feedbackUrl(input: OpenFeedbackInput): string;
   /** Opens the speech models' notice in the system's text viewer. */
   openLicences(): Promise<void>;
+  /** Asks GitHub for the latest release. Already returns a Result. */
+  checkForUpdates(): Promise<Result<UpdateCheck>>;
 }
 
 const MAX_STORED_ERROR_LENGTH = 500;
@@ -309,6 +311,7 @@ export function createDesktopHandlers({
         await about.openLicences();
         return null;
       }),
+    checkForUpdates: () => about.checkForUpdates(),
     getOnboarding: () => attempt(async () => ({ show: await onboarding.shouldShow() })),
     completeOnboarding: () =>
       attempt(async () => {
