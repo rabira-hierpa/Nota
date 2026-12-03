@@ -1,4 +1,4 @@
-import type { AppInfo, OpenFeedbackInput, OpenLinkInput } from "@shared/types/about";
+import type { AppInfo, OpenFeedbackInput, OpenLinkInput, UpdateCheck } from "@shared/types/about";
 import type { CommandId } from "@shared/keymap";
 import type { LocalModelId, ModelId, ModelStatus, SetupEvent } from "@shared/types/engine";
 import type { SetLocaleInput } from "@shared/types/locale";
@@ -101,6 +101,8 @@ export interface DesktopApi {
   openFeedback(input: OpenFeedbackInput): Promise<Result<null>>;
   /** Opens the notice that credits the speech models and names their licences. */
   openLicences(): Promise<Result<null>>;
+  /** Asks GitHub for the latest release. Runs only when the user clicks. */
+  checkForUpdates(): Promise<Result<UpdateCheck>>;
 }
 
 /** Messages from the main process: menu commands, and "lock everything" when the Mac sleeps. */

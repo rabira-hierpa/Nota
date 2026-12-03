@@ -43,6 +43,7 @@ export const IPC_CHANNELS = {
   openLink: "about:open-link",
   openFeedback: "about:open-feedback",
   openLicences: "about:open-licences",
+  checkForUpdates: "about:check-for-updates",
 } as const satisfies Record<keyof DesktopApi, string>;
 
 /** Main → renderer: a menu command (or the system asking to lock the notes). */

@@ -127,6 +127,7 @@ function handlers() {
       openLicences: async () => {
         licencesOpened += 1;
       },
+      checkForUpdates: async () => ({ success: true, data: { kind: "latest" } }),
     },
   });
 }
@@ -590,5 +591,20 @@ describe("about", () => {
     await handlers().openLicences();
     expect(opened).toEqual(["feedback:problem:hohe", "feedback:idea:none"]);
     expect(licencesOpened).toBe(1);
+  });
+
+  it("passes on a check for updates result", async () => {
+    expect(await handlers().checkForUpdates()).toEqual({
+      success: true,
+      data: { kind: "latest" },
+    });
+  });
+
+  it("opens the download page by name", async () => {
+    expect(await handlers().openLink({ link: "download" })).toEqual({
+      success: true,
+      data: null,
+    });
+    expect(opened).toEqual(["https://nota.et/#download"]);
   });
 });

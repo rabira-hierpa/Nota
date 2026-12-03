@@ -84,6 +84,7 @@ function fakeDesktop(overrides: Partial<DesktopApi> = {}): DesktopApi {
     openLink: () => ok(null),
     openFeedback: () => ok(null),
     openLicences: () => ok(null),
+    checkForUpdates: () => ok({ kind: "latest" as const }),
     ...overrides,
   };
 }

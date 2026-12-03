@@ -50,6 +50,7 @@ const desktop: DesktopApi = {
   openLink: (input) => ipcRenderer.invoke(IPC_CHANNELS.openLink, input),
   openFeedback: (input) => ipcRenderer.invoke(IPC_CHANNELS.openFeedback, input),
   openLicences: () => ipcRenderer.invoke(IPC_CHANNELS.openLicences),
+  checkForUpdates: () => ipcRenderer.invoke(IPC_CHANNELS.checkForUpdates),
 };
 
 // Each message is validated in the renderer (src/lib/desktop.ts) before use.

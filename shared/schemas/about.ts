@@ -8,6 +8,7 @@ import { modelIdSchema } from "@shared/schemas/engine";
  */
 export const linkIdSchema = z.enum([
   "website",
+  "download",
   "author",
   "source",
   "issues",

@@ -326,6 +326,11 @@ export const en = {
     openSource: "Free and open source, under the",
     mitLicense: "MIT License",
     source: "Source code",
+    checkForUpdates: "Check for updates",
+    checkingForUpdates: "Checking for updates…",
+    updateAvailable: (version: string) => `Nota ${version} is available`,
+    upToDate: "You have the latest version",
+    downloadUpdate: "Download",
     feedback: "Feedback",
     feedbackText:
       "Opens a new issue on GitHub in your browser, with Nota's version, your system and the speech model filled in. You need a free GitHub account, and nothing is sent until you submit it there, so leave out anything private.",
