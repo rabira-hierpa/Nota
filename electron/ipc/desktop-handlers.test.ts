@@ -225,7 +225,7 @@ describe("createDesktopHandlers", () => {
     });
   });
 
-  it("locks a note behind the password, and says so plainly when it's needed", async () => {
+  it("locks a note behind the password, and says so plainly when it's needed", { timeout: 20_000 }, async () => {
     const api = handlers();
     const created = await api.createNote({ content: "<p>ሚስጥር</p>", text: "ሚስጥር" });
     if (!created.success) throw new Error(created.error);

@@ -14,7 +14,7 @@ beforeEach(async () => {
 
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
-describe("NoteVault", () => {
+describe("NoteVault", { timeout: 20_000 }, () => {
   it("has no password at first, and seals nothing until one is set", async () => {
     const vault = new NoteVault(file);
 

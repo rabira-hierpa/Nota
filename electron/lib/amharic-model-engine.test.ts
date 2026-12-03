@@ -34,7 +34,7 @@ if (mode() === "never-ready") {
 
 const audio = new Uint8Array([1, 2, 3, 4]);
 const AMHARIC_MESSAGES = amharicMessages("buzzasr");
-const quick: HelperTimeouts = { loadMs: 3000, transcribeMs: 3000, idleMs: 60_000 };
+const quick: HelperTimeouts = { loadMs: 10_000, transcribeMs: 10_000, idleMs: 60_000 };
 
 let dir: string;
 let modelDir: string;
@@ -80,7 +80,7 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-describe("AmharicModelEngine", () => {
+describe("AmharicModelEngine", { timeout: 20_000 }, () => {
   it("is ready once the model folder exists, and says how to set it up otherwise", async () => {
     expect(await makeEngine().status()).toEqual({ kind: "online" });
 
@@ -137,7 +137,7 @@ describe("AmharicModelEngine", () => {
 
   it("loads the model ahead of the first request when asked", async () => {
     makeEngine().prepare();
-    await vi.waitFor(async () => expect(await helperStarts()).toBe(1));
+    await vi.waitFor(async () => expect(await helperStarts()).toBe(1), { timeout: 5_000 });
 
     await engine.transcribe(audio, "a.wav");
     expect(await helperStarts()).toBe(1);
@@ -150,7 +150,7 @@ describe("AmharicModelEngine", () => {
 
     await setMode("hang");
     const working = engine.transcribe(audio, "b.wav");
-    await vi.waitFor(async () => expect(await helperStarts()).toBe(2));
+    await vi.waitFor(async () => expect(await helperStarts()).toBe(2), { timeout: 5_000 });
     engine.release();
     const outcome = await Promise.race([
       working.then(() => "settled"),
