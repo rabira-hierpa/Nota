@@ -61,7 +61,7 @@
     "eslint-plugin-sonarjs": "^4.2.0",
     "tailwindcss": "^4",
     "tsup": "^9.0.0",
-    "typescript": "^5",
+    "typescript": "^7",
     "vitest": "^4.1.10",
     "wait-on": "^9.5.1"
   },
