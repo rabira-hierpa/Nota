@@ -14,7 +14,7 @@ beforeEach(async () => {
 
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
-describe("NoteVault", () => {
+describe("NoteVault", { timeout: 20_000 }, () => {
   it("has no password at first, and seals nothing until one is set", async () => {
     const vault = new NoteVault(file);
 
@@ -32,7 +32,8 @@ describe("NoteVault", () => {
     expect(await readFile(file, "utf8")).not.toContain("ሰላም-123");
   });
 
-  it("opens after a restart with the right password only", async () => {
+  // Three scrypts; under a full suite each can take seconds when workers contend.
+  it("opens after a restart with the right password only", { timeout: 15_000 }, async () => {
     const first = new NoteVault(file);
     await first.setPassword("ሰላም-123");
     const sealed = first.seal(Buffer.from("note"));
