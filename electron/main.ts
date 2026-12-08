@@ -8,6 +8,7 @@ import type { AboutControls, PickAudioFile, SaveExport } from "@main/ipc/desktop
 import { registerIpc } from "@main/ipc/register-ipc";
 import { AmharicModelEngine } from "@main/lib/amharic-model-engine";
 import { buildAppMenu } from "@main/lib/app-menu";
+import { checkForUpdates } from "@main/lib/check-for-updates";
 import { feedbackUrl, systemLabel } from "@main/lib/feedback";
 import { APP_ORIGIN, registerAppSchemePrivileges, serveStaticExport } from "@main/lib/app-protocol";
 import { readAvailableModels, readLocalModelConfig, readVoiceStudioConfig } from "@main/lib/config";
@@ -143,6 +144,7 @@ function aboutControls(): AboutControls {
       const failed = await shell.openPath(notice);
       if (failed) throw new Error(failed);
     },
+    checkForUpdates: () => checkForUpdates(info.version),
   };
 }
 

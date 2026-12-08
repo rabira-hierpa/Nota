@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { Lightbulb02, MessageAlertCircle, XClose } from "@untitledui/icons";
 import { AboutLink } from "@/features/notes/components/about-link";
+import { UpdateStatus } from "@/features/notes/components/update-status";
 import { CREDIT_GROUPS, CREDITS } from "@/features/notes/lib/credits";
 import { useAboutStore } from "@/features/notes/stores/about-store";
 import { useMessages } from "@/hooks/use-messages";
@@ -21,6 +22,7 @@ export function AboutDialog() {
   const close = useAboutStore((state) => state.close);
   const sendFeedback = useAboutStore((state) => state.sendFeedback);
   const openLicences = useAboutStore((state) => state.openLicences);
+  const checkForUpdates = useAboutStore((state) => state.checkForUpdates);
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const m = useMessages();
@@ -71,6 +73,12 @@ export function AboutDialog() {
               <AboutLink link="website">nota.et</AboutLink>
               <AboutLink link="source">{words.source}</AboutLink>
             </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <button type="button" onClick={() => void checkForUpdates()} className={ACTION_BUTTON}>
+                {words.checkForUpdates}
+              </button>
+              <UpdateStatus />
+            </div>
           </section>
 
           <section aria-labelledby={`${titleId}-feedback`} className="space-y-2">

@@ -527,6 +527,14 @@ test("shows About Nota with its credits, and sends feedback to GitHub issues", a
   expect(`${report.origin}${report.pathname}`).toBe("https://github.com/rabira-hierpa/Nota/issues/new");
   expect(report.searchParams.get("body")).toMatch(/Nota \d+\.\d+\.\d+ · \S+ .*\(.+\) · speech model: voicestudio/);
 
+  await app.evaluate(() => {
+    globalThis.fetch = async () => new Response(JSON.stringify({ tag_name: "v99.0.0" }));
+  });
+  await about.getByRole("button", { name: "Check for updates" }).click();
+  await expect(about.getByRole("status")).toHaveText("Nota 99.0.0 is available");
+  await about.getByRole("button", { name: "Download" }).click();
+  await expect.poll(opened).toContain("https://nota.et/#download");
+
   await about.getByRole("button", { name: "Close" }).click();
   await expect(about).toBeHidden();
   // The menu bar's Help menu reaches it too.
@@ -537,8 +545,8 @@ test("shows About Nota with its credits, and sends feedback to GitHub issues", a
     return Boolean(idea);
   });
   expect(clicked).toBe(true);
-  await expect.poll(opened).toHaveLength(3);
-  expect(new URL((await opened())[2] ?? "").searchParams.get("title")).toBe("Idea: ");
+  await expect.poll(opened).toHaveLength(4);
+  expect(new URL((await opened())[3] ?? "").searchParams.get("title")).toBe("Idea: ");
   await app.close();
   await engine.close();
 });

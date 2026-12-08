@@ -12,3 +12,6 @@ export interface AppInfo {
   /** The system it runs on, as a person would write it: "macOS 15.3 (arm64)". */
   system: string;
 }
+
+/** What a check for updates found. */
+export type UpdateCheck = { kind: "available"; version: string } | { kind: "latest" };
